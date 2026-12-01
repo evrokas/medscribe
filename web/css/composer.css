@@ -179,3 +179,11 @@
   .cx-actions { margin-left: 0; width: 100%; } .cx-actions .ms-btn { flex: 1 1 auto; justify-content: center; }
   .cx-head-actions { margin-left: 0; }
 }
+
+/* radio / checkbox fields (Values list, the Write view's value box, the type editor's Form preview) */
+fieldset.cx-choice { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .15rem .9rem; align-items: baseline; min-width: 0; }
+fieldset.cx-choice > legend { float: left; width: 100%; padding: 0; margin-bottom: .1rem; font-size: inherit; }
+fieldset.cx-choice .cx-opt, .composer fieldset.cx-choice label.cx-opt, .form-preview fieldset.cx-choice label.cx-opt, .cx-pop fieldset.cx-choice label.cx-opt {
+  display: inline-flex; flex-direction: row; gap: .3rem; align-items: center; font-weight: normal; white-space: nowrap; }
+fieldset.cx-choice .cx-opt-none { color: var(--ms-ink-2); }
+.ms-age-from { margin-left: .4rem; }

@@ -108,6 +108,13 @@ function pool_feed_document(int $docId): int {
     if (!$type) return 0;
     $values = render_values($type, $doc['inputs']);
     $ftypes = array_map(fn($f) => $f['type'] ?? 'text', $type['fields'] ?? []);
+    // a choice field's text is a common word (Δεξιά, πόνος): never turned back into a token; a field with a format
+    // (e.g. case=upper) is matched by what was typed, not by its printed form
+    $raw = render_raw_values($type, $doc['inputs']);
+    foreach ($ftypes as $id => $ft) {
+        if ($ft === 'radio' || $ft === 'checkbox') unset($values[$id]);
+        elseif (!empty($type['fields'][$id]['format']) && is_string($raw[$id] ?? null)) $values[$id] = trim($raw[$id]);
+    }
     $db = store_db();
     $n = 0;
     foreach (pool_authored($type, $doc['inputs']) as $slot => $texts) {

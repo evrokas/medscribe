@@ -117,8 +117,9 @@
   function tokenRe(name) {
     return new RegExp('(?<![\\\\\\p{L}\\p{N}_@])@' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9_])', 'gu');
   }
-  // every @token, whichever its name (the same rule as tokenRe: whole, unescaped; the greedy name ends where tokenRe's does)
-  function anyTokenRe() { return /(?<![\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)/gu; }
+  // every @token, whichever its name (the same rule as tokenRe: whole, unescaped; the greedy name ends where tokenRe's does).
+  // m[2] is a usage format right after the name, @name{key=value ...} (render_tokenize in web/render.php: braces holding an "=")
+  function anyTokenRe() { return /(?<![\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)(\{[^{}]*=[^{}]*\})?/gu; }
   function fieldUses(root, name) {
     var re = tokenRe(name), c = 0;
     walk(root, function (n) { if (n.t === 's') { var m = n.v.match(re); if (m) c += m.length; } });

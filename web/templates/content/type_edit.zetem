@@ -135,6 +135,7 @@
 <script src="{{rel_url('/js/sections.js')}}"></script>
 {% endif %}
 <script src="{{rel_url('/js/type_tree.js')}}"></script>
+<script src="{{rel_url('/js/field_complete.js')}}"></script>
 <script src="{{rel_url('/js/type_chips.js')}}"></script>
 <script src="{{rel_url('/js/type_editor.js')}}"></script>
 {% if($kind == 'typedef'): %}

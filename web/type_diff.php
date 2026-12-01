@@ -13,7 +13,7 @@ function types_plain(string $s, array $fields = []): string {
     $s = preg_replace('/\{([^{}|]*)\|[^{}]*\}/u', '$1', $s);
     $s = str_replace(['**', '*', '\\ '], ['', '', ' '], $s);
     $s = preg_replace('/\\\\([@*{}])/u', '$1', $s);
-    $s = preg_replace_callback('/(^|[^\\\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)/u',
+    $s = preg_replace_callback('/(^|[^\\\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)(?:\{[^{}]*=[^{}]*\})?/u',
         fn($m) => $m[1] . (isset($fields[$m[2]]['label']) ? '[' . $fields[$m[2]]['label'] . ']' : '@' . $m[2]), $s);
     return trim(preg_replace('/\s+/u', ' ', $s));
 }
@@ -272,6 +272,12 @@ function types_lint(array $type): array {
             if (isset($op['block']) && !isset($ids['block'][$op['block']])) $out[] = ['level' => 'warn', 'msg' => "Case rule «{$label}»: block {$op['block']} does not exist", 'src' => null];
             if (isset($op['section']) && !isset($ids['section'][$op['section']])) $out[] = ['level' => 'warn', 'msg' => "Case rule «{$label}»: section {$op['section']} does not exist", 'src' => null];
             if (isset($op['field']) && !isset($fields[$op['field']])) $out[] = ['level' => 'warn', 'msg' => "Case rule «{$label}»: field @{$op['field']} does not exist", 'src' => null];
+            elseif (($op['op'] ?? '') === 'set' && in_array($fields[$op['field']]['type'] ?? 'text', ['radio', 'checkbox'], true)) {
+                // a radio / checkbox field is set to option ids (a checkbox field: a list of them)
+                $ids_ = array_map(fn($o) => (string)($o['id'] ?? ''), array_filter($fields[$op['field']]['options'] ?? [], 'is_array'));
+                $vals = is_array($op['value'] ?? null) ? $op['value'] : [(string)($op['value'] ?? '')];
+                foreach ($vals as $v) if ($v !== '' && !in_array((string)$v, $ids_, true)) $out[] = ['level' => 'warn', 'msg' => "Case rule «{$label}»: @{$op['field']} has no option «{$v}»", 'src' => "field:{$op['field']}"];
+            }
         }
     }
     foreach ($uses as $n => $c) if ($c === 0 && isset($fields[$n])) $out[] = ['level' => 'warn', 'msg' => 'Field «' . ($fields[$n]['label'] ?? $n) . "» (@$n) is not used in any text", 'src' => "field:$n"];

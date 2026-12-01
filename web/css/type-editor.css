@@ -156,6 +156,8 @@
 .te .te-plain-note[hidden] { display: none; }
 .te .te-chip { position: relative; display: inline-block; padding: 0 .4rem; margin: 0 1px; border-radius: 6px; background: var(--te-accent-soft); color: var(--te-accent-dark);
   font: 600 .88rem var(--font-body, sans-serif); line-height: 1.5; white-space: nowrap; cursor: default; user-select: all; }
+.te .te-chip.te-chip-fmt { box-shadow: inset 0 -2px 0 var(--te-accent); }   /* this use has its own format */
+.te .te-chip.te-chip-fmt::before { content: "\2699\FE0E "; font-size: .8em; }
 .te .te-chip:focus { outline: 2px solid var(--te-accent); outline-offset: 1px; }
 .te .te-chip:hover::after, .te .te-chip:focus::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
   padding: .1rem .45rem; border-radius: 5px; background: var(--te-ink); color: #fff; font: 500 .78rem monospace; white-space: nowrap; pointer-events: none; z-index: 5; }
@@ -278,3 +280,14 @@
 .te .te-mk-gender { color: #7B3FA8; background: #F4ECFB; border-radius: 4px; }
 .te .te-mk-level { color: #0B6E6E; background: #E3F5F4; border-radius: 4px; }
 .te .te-mk-br, .te .te-mk-cspace, .te .te-mk-esc { color: #8A97AD; background: #EEF1F5; border-radius: 3px; font-family: monospace; font-size: .85em; }
+
+/* radio / checkbox options and the field's format (Fields tab) */
+.te .te-options { display: block; }
+.te .te-optlist { display: flex; flex-direction: column; gap: .3rem; margin: .3rem 0; }
+.te .te-opt { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto auto; gap: .4rem; align-items: center; }
+.te .te-opt .te-key { font-size: .75rem; color: var(--ms-ink-2); }
+.te .te-optadd { display: flex; gap: .4rem; align-items: flex-start; }
+.te .te-optadd textarea { flex: 1 1 auto; min-width: 0; }
+.te .te-format-empty { display: flex; gap: .4rem; align-items: center; }
+.te .te-format-ex { margin-top: .4rem; padding: .4rem .6rem; background: var(--ms-grey-bg); border-radius: 6px; color: var(--ms-ink); }
+@media (max-width: 640px) { .te .te-opt { grid-template-columns: auto minmax(0, 1fr) auto; } .te .te-opt > input:nth-of-type(3), .te .te-opt .te-key { grid-column: 2; } }

@@ -41,7 +41,8 @@ css:
   - boxicons:
     src: 'css/bx/css/boxicons.min.css'
 
-# on every page: the date picker (flatpickr 4.6.13, vendored in web/vendor/flatpickr) and web/js/dates.js, which attaches it
+# on every page: the date picker (flatpickr 4.6.13, vendored in web/vendor/flatpickr) and web/js/dates.js, which attaches it;
+# web/js/patient_age.js keeps a form's patient[age] in step with the date of birth / AMKA / document date
 foot_script:
   - flatpickr:
     type: "text/javascript"
@@ -49,6 +50,9 @@ foot_script:
   - dates:
     type: "text/javascript"
     src: 'js/dates.js'
+  - patient_age:
+    type: "text/javascript"
+    src: 'js/patient_age.js'
 
 multilingual: false
 

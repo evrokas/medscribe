@@ -93,8 +93,18 @@ function doc_inputs_from_post(array $type, array $post): array {
         'fields' => [], 'blocks' => [], 'groups' => [], 'sections' => [], 'extra' => [],
     ];
     foreach (($type['fields'] ?? []) as $id => $f) {
-        $v = trim((string)($post['fields'][$id] ?? ''));
-        $in['fields'][$id] = ($f['type'] ?? 'text') === 'date' ? doc_clean_date($v) : mb_substr($v, 0, 1000);
+        $ft = $f['type'] ?? 'text';
+        $posted = $post['fields'][$id] ?? '';
+        if ($ft === 'radio' || $ft === 'checkbox') {
+            // only the type's option ids are kept, in the order of the options
+            $ids = array_map(fn($o) => (string)($o['id'] ?? ''), array_filter($f['options'] ?? [], 'is_array'));
+            $got = array_map('strval', array_filter(is_array($posted) ? $posted : [$posted], 'is_scalar'));
+            $keep = array_values(array_filter($ids, fn($x) => $x !== '' && in_array($x, $got, true)));
+            $in['fields'][$id] = $ft === 'checkbox' ? $keep : ($keep[0] ?? '');
+            continue;
+        }
+        $v = trim(is_array($posted) ? '' : (string)$posted);
+        $in['fields'][$id] = $ft === 'date' ? doc_clean_date($v) : mb_substr($v, 0, 1000);
     }
     foreach (render_expand_sections($type) as $sec) {
         if (!empty($sec['optional'])) $in['sections'][$sec['id']] = ['on' => isset($post['sections_on'][$sec['id']])];
@@ -198,8 +208,15 @@ function doc_feature_effect(array $f): string {
 function doc_field_rows(array $type, array $inputs): array {
     $rows = [];
     foreach (($type['fields'] ?? []) as $id => $f) {
-        $rows[] = ['id' => $id, 'label' => $f['label'] ?? $id, 'type' => $f['type'] ?? 'text', 'placeholder' => $f['placeholder'] ?? '',
-                   'required' => !empty($f['required']), 'value' => $inputs['fields'][$id] ?? ($f['default'] ?? '')];
+        $value = $inputs['fields'][$id] ?? ($f['default'] ?? '');
+        $type_ = $f['type'] ?? 'text';
+        $chosen = is_array($value) ? array_map('strval', $value) : [(string)$value];
+        $rows[] = ['id' => $id, 'label' => $f['label'] ?? $id, 'type' => $type_, 'placeholder' => $f['placeholder'] ?? '',
+                   'required' => !empty($f['required']),
+                   'value' => in_array($type_, ['radio', 'checkbox'], true) ? (is_array($value) ? $value : (string)$value) : (is_array($value) ? '' : (string)$value),
+                   // radio / checkbox: the options with their state
+                   'options' => array_map(fn($o) => ['id' => (string)$o['id'], 'label' => (string)($o['label'] ?? $o['id']), 'on' => in_array((string)$o['id'], $chosen, true)],
+                                          in_array($type_, ['radio', 'checkbox'], true) ? array_values(array_filter($f['options'] ?? [], 'is_array')) : [])];
     }
     return $rows;
 }
@@ -321,10 +338,9 @@ function page_document_new_post($params) {
     $pat = $_POST['patient'] ?? [];
     if (render_patient_required($t['def']) && trim((string)($pat['name'] ?? '')) === '') { $kernel->addStatus('error', 'The patient name is required for this type.'); doc_redirect('/documents/new'); }
     $docDate = doc_clean_date($_POST['date'] ?? '') ?: date('Y-m-d');
-    $dobOk = doc_clean_date($pat['dob'] ?? '');
-    if (trim((string)($pat['age'] ?? '')) === '' && $dobOk !== '') {
-        $a = patient_age_at($dobOk, $docDate);
-        if ($a !== null) $pat['age'] = (string)$a;
+    // an empty age is computed at the document date: from the date of birth, else from the AMKA (web/patient.php)
+    if (trim((string)($pat['age'] ?? '')) === '') {
+        $pat['age'] = patient_age_auto(doc_clean_date($pat['dob'] ?? '') ?: null, preg_replace('/\D/', '', (string)($pat['amka'] ?? '')), $docDate)[0];
     }
     // A new document starts from the type's defaults: only the patient and the settings are set here. (Going through
     // doc_inputs_from_post() would switch every block off: no checkbox is posted by this form.)

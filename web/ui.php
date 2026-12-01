@@ -29,7 +29,7 @@ function ui_plain_text(string $s, array $fieldLabels = []): string {
     $s = str_replace('{br}', ' ', $s);
     $s = preg_replace('/\{([^{}|]*)\|[^{}]*\}/u', '$1', $s);
     $s = preg_replace(['/\*\*|\*/', '/\\\\ /', '/\\\\([@*{}])/'], ['', ' ', '$1'], $s);
-    $s = preg_replace_callback('/(^|[^\\\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)/u',
+    $s = preg_replace_callback('/(^|[^\\\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)(?:\{[^{}]*=[^{}]*\})?/u',
         fn($m) => $m[1] . (isset($fieldLabels[$m[2]]) ? '[' . $fieldLabels[$m[2]] . ']' : '@' . $m[2]), $s);
     return trim(preg_replace('/\s+/u', ' ', $s));
 }

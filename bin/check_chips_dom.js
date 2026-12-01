@@ -27,7 +27,7 @@ const files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => path
 const docs = files.map(f => ({name: path.basename(f), text: fs.readFileSync(f, 'utf8')}));
 const js = n => fs.readFileSync(path.join(app, 'web/js', n), 'utf8').replace(/<\/script/gi, '<\\/script');
 const page = `<!doctype html><meta charset="utf-8"><body><div id="host"></div><pre id="out">running</pre>
-<script>${js('type_tree.js')}</script><script>${js('type_chips.js')}</script>
+<script>${js('type_tree.js')}</script><script>${js('field_complete.js')}</script><script>${js('type_chips.js')}</script>
 <script>
 var DOCS = ${JSON.stringify(docs).replace(/<\//g, '<\\/')};
 var T = window.MSTypeTree, C = window.MSChips, res = [], n = 0, fail = 0, unsafe = 0;
@@ -87,6 +87,54 @@ try {
   ok(C.read(wrapped).text === 'abcd' && !C.read(wrapped).strange, 'an inline wrapper from the browser is read as its text');
   var ed2 = C.editor(document, {text: 'odd\\u00a0space', known: k, id: 't2', onChange: function () {}});
   ok(ed2.isPlain() && /plain text/.test(ed2.el.querySelector('.te-plain-note').textContent), 'an unsafe text opens as plain text with the note');
+  // ---- a use with its own format (docs/plans/fields-and-versions.md P6) ----
+  var kf = {x: 'Χ', op_date: 'Ημερομηνία επέμβασης', sym: 'Συμπτώματα'};
+  ['@sym{sep=", " last=" ή "} και @x', '@op_date{fmt="long"}.', '{Ο|Η} @sym{case="first"} @sym'].forEach(function (t) { ok(C.roundTrips(document, t, kf), 'format round trip ' + JSON.stringify(t)); });
+  var got4 = null, ed4 = C.editor(document, {text: 'Με @sym.', known: kf, id: 't4', onChange: function (t) { got4 = t; },
+    fieldInfo: function (id) { return id === 'sym' ? {type: 'checkbox', format: {sep: ' · '}, lang: 'gr'} : {type: 'text', format: {}}; }});
+  host.appendChild(ed4.el);
+  var ce4 = ed4.el.querySelector('.te-ce'), chip4 = ce4.querySelector('.te-chip');
+  chip4.click();
+  var pop = document.querySelector('.ms-fmtpop');
+  ok(pop && pop.querySelectorAll('.ms-fmtpop-row').length === 7, 'a click on a chip opens its format box (7 options for a checkbox)');
+  var rows = [].slice.call(pop.querySelectorAll('.ms-fmtpop-row')), byName = {};
+  rows.forEach(function (r) { byName[r.querySelector('span').textContent] = r.querySelector('input[type=text], select'); });
+  byName['Before the last'].value = ' ή '; byName['Letters'].value = 'first';
+  [].slice.call(pop.querySelectorAll('button')).filter(function (b) { return b.textContent === 'Apply'; })[0].click();
+  ok(got4 === 'Με @sym{case="first" last=" ή "}.', 'Apply writes the override: ' + JSON.stringify(got4));
+  chip4 = ce4.querySelector('.te-chip');
+  ok(chip4 && chip4.classList.contains('te-chip-fmt') && chip4.getAttribute('data-tip') === '@sym{case="first" last=" ή "}', 'the chip is marked and its tip shows the stored text');
+  chip4.click(); pop = document.querySelector('.ms-fmtpop');
+  ok(pop && [].slice.call(pop.querySelectorAll('select')).some(function (x) { return x.value === 'first'; }), 'the box opens with the current override');
+  [].slice.call(pop.querySelectorAll('button')).filter(function (b) { return /Reset/.test(b.textContent); })[0].click();
+  ok(got4 === 'Με @sym.', 'Reset removes the override: ' + JSON.stringify(got4));
+  // ---- the field list: "@" opens it, the typed letters filter it, Enter inserts a chip ----
+  var got5 = null, ed5 = C.editor(document, {text: 'Στις ', known: kf, id: 't5', onChange: function (t) { got5 = t; }});
+  host.appendChild(ed5.el);
+  var ce5 = ed5.el.querySelector('.te-ce'); ce5.focus(); C.placeAt(ce5, 5);
+  document.execCommand('insertText', false, '@');
+  var fc = document.querySelector('.ms-fc');
+  ok(fc && fc.querySelectorAll('li[role=option]').length === 3, 'typing @ opens the list of fields');
+  document.execCommand('insertText', false, 'ημερ');
+  fc = document.querySelector('.ms-fc');
+  ok(fc && fc.querySelectorAll('li[role=option]').length === 1 && /op_date/.test(fc.textContent), 'the letters typed filter by label without accents');
+  ce5.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+  ok(got5 === 'Στις @op_date' && !document.querySelector('.ms-fc') && ce5.querySelector('.te-chip'), 'Enter inserts the chip in place of "@ημερ": ' + JSON.stringify(got5));
+  document.execCommand('insertText', false, ' για χ');
+  ce5.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', code: 'Space', ctrlKey: true, bubbles: true, cancelable: true}));
+  fc = document.querySelector('.ms-fc');
+  ok(fc && fc.querySelectorAll('li[role=option]').length === 1 && /@x/.test(fc.textContent), 'Ctrl-Space filters by the word before the caret');
+  ce5.dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true, cancelable: true}));
+  ok(got5 === 'Στις @op_date για @x', 'Tab inserts it in place of the word: ' + JSON.stringify(got5));
+  ce5.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', code: 'Space', ctrlKey: true, bubbles: true, cancelable: true}));
+  ce5.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+  ok(!document.querySelector('.ms-fc') && got5 === 'Στις @op_date για @x', 'Esc closes the list, nothing written');
+  // a plain text box
+  var ta = document.createElement('textarea'); host.appendChild(ta); ta.value = 'Συμ'; ta.focus(); ta.selectionStart = ta.selectionEnd = 3;
+  window.MSFieldComplete.attachTextarea(ta, function () { return Object.keys(kf).map(function (k) { return {key: k, label: kf[k]}; }); });
+  ta.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', code: 'Space', ctrlKey: true, bubbles: true, cancelable: true}));
+  ta.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+  ok(ta.value === '@sym', 'a text box: Ctrl-Space + Enter writes @key: ' + JSON.stringify(ta.value));
 } catch (e) { fail++; res.push('ERROR ' + e.message + ' ' + (e.stack || '')); }
 document.getElementById('out').textContent = res.join('\\n') + '\\nRESULT ' + (n - fail) + '/' + n + ' unsafe=' + unsafe;
 </script>`;

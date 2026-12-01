@@ -208,5 +208,74 @@ $byMsg = []; foreach (render_checks($st, $sin, $siss) as $c) $byMsg[$c['msg']] =
 eq([$byMsg['Unknown token @nope'] ?? '-', $byMsg['Unknown token @other'] ?? '-', $byMsg['Unknown token @third'] ?? '-', $byMsg['The patient\'s gender is needed for the Greek text'] ?? '-'],
    ['block:a2', 'block:t1b', 'extra:a', 'block:a2'], 'checks carry the source of an issue: block, block in a topic, free text');
 
+// ---------- choice fields, formats, usage overrides (docs/plans/fields-and-versions.md P5/P6) ----------
+$cf = ['sym' => ['type' => 'checkbox', 'label' => 'Συμπτώματα', 'options' => [
+          ['id' => 'pain', 'label' => 'Πόνος', 'text' => 'πόνος'], ['id' => 'numb', 'label' => 'Μούδιασμα', 'text' => 'αιμωδίες'],
+          ['id' => 'weak', 'label' => 'Αδυναμία', 'text' => 'αδυναμία'], ['id' => 'pt', 'label' => 'Ασθενής', 'text' => '{ο|η} ίδι{ος|α}']]],
+       'side' => ['type' => 'radio', 'label' => 'Πλευρά', 'options' => [['id' => 'r', 'label' => 'Δεξιά'], ['id' => 'l', 'label' => 'Αριστερή']]],
+       'op'   => ['type' => 'date', 'label' => 'Επέμβαση'],
+       'nm'   => ['type' => 'text', 'label' => 'Όνομα', 'format' => ['case' => 'upper']],
+       'dot'  => ['type' => 'checkbox', 'label' => 'D', 'format' => ['sep' => ' · '], 'options' => [['id' => 'a', 'label' => 'a'], ['id' => 'b', 'label' => 'b'], ['id' => 'c', 'label' => 'c']]]];
+function mkf(string $text, array $raw, string $g = '', string $lang = 'gr', array $extra = []): array {
+    global $cf;
+    $type = ['lang' => $lang, 'fields' => $cf];
+    $in = ['fields' => $raw, 'patient' => ['gender' => $g], 'settings' => ['date' => '2026-02-20']];
+    $ctx = ['values' => render_values($type, $in), 'raw' => render_raw_values($type, $in), 'lang' => $lang, 'gender' => $g, 'fields' => $cf, 'issues' => []] + $extra;
+    $out = render_markup($text, $ctx);
+    return [$out, $ctx['issues']];
+}
+eq(mkf('με @sym.', ['sym' => ['weak', 'pain', 'numb']])[0], 'με πόνος, αιμωδίες και αδυναμία.', 'checkbox: option order, ", " and " και " (Greek)');
+eq(mkf('with @sym.', ['sym' => ['pain', 'numb']], '', 'en')[0], 'with πόνος and αιμωδίες.', 'checkbox in an English type: " and "');
+eq(mkf('@sym', ['sym' => ['numb']])[0], 'αιμωδίες', 'one item: no separator');
+eq(mkf('@sym{sep=" · "}', ['sym' => ['pain', 'numb', 'weak']])[0], 'πόνος · αιμωδίες · αδυναμία', 'override sep only: the last separator follows it');
+eq(mkf('@sym{sep=", " last=" ή "}', ['sym' => ['pain', 'numb', 'weak']])[0], 'πόνος, αιμωδίες ή αδυναμία', 'override sep and last');
+eq(mkf('@dot', ['dot' => ['a', 'b', 'c']])[0], 'a · b · c', 'master format of the field');
+eq(mkf('@dot{last=" & "}', ['dot' => ['a', 'b', 'c']])[0], 'a · b \& c', 'override of one option keeps the master sep (and is escaped)');
+eq(mkf('@sym{case=first}', ['sym' => ['numb', 'pain']])[0], 'Πόνος και αιμωδίες', 'case=first');
+eq(mkf('@sym{case=upper}', ['sym' => ['pain']])[0], 'ΠΌΝΟΣ', 'case=upper');
+eq(mkf('@sym', ['sym' => ['pt']], 'F')[0], 'η ίδια', 'gender inside an option text');
+eq(mkf('@sym', ['sym' => ['pt']], '')[0], 'ο/η ίδιος/α', 'unknown gender: both forms');
+eq(mkf('@side', ['side' => 'l'])[0], 'Αριστερή', 'radio prints its label');
+eq(mkf('@side{case=lower}', ['side' => 'r'])[0], 'δεξιά', 'radio with case');
+[$o, $i] = mkf('x @side y', ['side' => '']);
+eq([$o, array_keys($i['missing'] ?? [])], ['x [Πλευρά] y', ['side']], 'empty radio: label and missing');
+[$o, $i] = mkf('x @sym{empty="καμία"} y', ['sym' => []]);
+eq([$o, $i['missing'] ?? []], ['x καμία y', []], 'empty= replaces the missing value, no check');
+eq(mkf('x @sym{empty=""} y', ['sym' => []])[0], 'x  y', 'empty="" prints nothing');
+eq(mkf('@sym', ['sym' => ['gone', 'pain']])[0], 'πόνος', 'an unknown option id is left out');
+eq(mkf('@sym{before="(" after=")"}', ['sym' => ['pain']])[0], '(πόνος)', 'before / after');
+eq(mkf('@op', ['op' => '2026-02-20'])[0], '20/02/2026', 'a plain date is unchanged');
+eq(mkf('@op{fmt=long}', ['op' => '2026-02-20'])[0], '20 Φεβρουαρίου 2026', 'date override fmt=long');
+eq(mkf('@op{fmt=d-m-Y}', ['op' => '2026-02-20'], '', 'gr', ['datefmt' => 'long'])[0], '20-02-2026', 'the usage wins over the block datefmt');
+eq(mkf('@date{fmt=long}', [])[0], '20 Φεβρουαρίου 2026', 'the document date with fmt');
+eq(mkf('@nm', ['nm' => 'Παπαδόπουλος'])[0], 'ΠΑΠΑΔΌΠΟΥΛΟΣ', 'a text field with a master case');
+eq(mkf('@nm{case=as-is}', ['nm' => 'Παπαδόπουλος'])[0], 'Παπαδόπουλος', 'the usage case overrides the master');
+eq(mkf('@sym{style=list}', ['sym' => ['pain', 'numb']])[0], "\n\\begin{itemize}\n  \\item πόνος\n  \\item αιμωδίες\n\\end{itemize}\n", 'style=list: a bulleted list');
+eq(mkf('@sym{style=list}', ['sym' => ['pain', 'numb']], '', 'gr', ['inline_only' => true])[0], 'πόνος και αιμωδίες', 'style=list in a label or table cell stays inline');
+[$o, $i] = mkf('@op{sep=","}', ['op' => '2026-02-20']);
+eq([$o, isset($i['badfmt']['op'])], ['20/02/2026', true], 'an option that does not fit the type: flagged, the field prints as usual');
+[$o, $i] = mkf('@sym{colour=red}', ['sym' => ['pain']]);
+eq(isset($i['badfmt']['sym']), true, 'unknown option flagged');
+eq(mkf('@side{Ο|Η}', ['side' => 'r'], 'M')[0], 'ΔεξιάΟ', 'braces without = after a token are a gender pair, not a format');
+eq(mkf('@sym {sep=x}', ['sym' => ['pain']])[0], 'πόνος \{sep=x\}', 'a space before the brace: no override');
+eq(render_tokenize('@a{sep=", " last=" και "}.'), [['t' => 'token', 'v' => 'a', 'fmt' => 'sep=", " last=" και "'], ['t' => 'text', 'v' => '.']], 'tokenizer keeps the override');
+eq(render_parse_fmt('sep=", "; case=lower'), [['sep' => ', ', 'case' => 'lower'], []], 'parse: ";" between pairs');
+eq(render_parse_fmt('sep=", " oops')[1] !== [], true, 'parse: a word without = is an error');
+eq(render_parse_fmt('empty=""'), [['empty' => ''], []], 'parse: an empty quoted value');
+// values (plain text: pool, the Write view's empty test)
+eq(render_values(['lang' => 'gr', 'fields' => $cf], ['fields' => ['sym' => ['pain', 'weak'], 'side' => 'r']])['sym'], 'πόνος και αδυναμία', 'render_values: a checkbox as text');
+// validation
+$vt = fn(array $fields, string $text = 'x') => render_validate_type(['name' => 'v', 'lang' => 'gr', 'fields' => $fields, 'sections' => [['id' => 's', 'layout' => 'paragraphs', 'blocks' => [['id' => 'b', 'text' => $text]]]]]);
+eq($vt($cf, '@sym{sep=", "} @side @op{fmt=long} @date{case=upper}'), [], 'a valid type with choice fields and overrides');
+eq(count($vt(['c' => ['type' => 'checkbox', 'label' => 'C']])), 1, 'a checkbox field needs options');
+eq(count($vt(['c' => ['type' => 'radio', 'label' => 'C', 'options' => [['id' => 'a', 'label' => 'A'], ['id' => 'a', 'label' => 'B']]]])), 1, 'duplicate option ids');
+eq(count($vt(['c' => ['type' => 'radio', 'label' => 'C', 'default' => 'z', 'options' => [['id' => 'a', 'label' => 'A']]]])), 1, 'radio default must be an option');
+eq(count($vt(['c' => ['type' => 'checkbox', 'label' => 'C', 'default' => ['a'], 'options' => [['id' => 'a', 'label' => 'A']]]])), 0, 'checkbox default as a list');
+eq(count($vt(['c' => ['type' => 'text', 'label' => 'C', 'format' => ['sep' => ',']]])), 1, 'sep is not for text fields');
+eq(count($vt(['c' => ['type' => 'colour', 'label' => 'C']])), 1, 'unknown field type');
+eq(count($vt($cf, '@side{style=list}')), 1, 'style is only for checkbox fields');
+eq(count($vt($cf, '@sym{case=shout}')), 1, 'bad case value');
+eq(count($vt(['c' => ['type' => 'radio', 'label' => 'C', 'options' => [['id' => 'a', 'label' => 'A', 'text' => 'see @x']]]])), 1, 'no @field in an option text');
+
 echo $fail ? "$fail of $n render tests FAILED\n" : '';
 exit($fail ? 1 : 0);

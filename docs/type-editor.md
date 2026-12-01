@@ -111,6 +111,16 @@ note under the row.
 | **+ Instruction** | a new sentence after the one with the caret |
 | **+ Alternative** | an alternative to the sentence with the caret: the two become a choice group |
 
+**Ctrl+Space**, or typing **@**, opens the list of fields and built-in values under the caret. The letters typed next
+(or the word before the caret, with Ctrl+Space) narrow it, by key or by label, without accents or capitals: «ημερ»
+finds «Ημερομηνία χειρουργείου». ↑ ↓ choose, Enter or Tab insert the chip (in place of the typed letters), Esc closes.
+It works in every sentence box, in the plain-text boxes and in the JSON tab.
+
+**A chip's own format.** Click a chip (or Enter on it) to open **Format of «…» here**: how this one use prints, when it
+should differ from the field's own format (§4). Empty boxes keep the field's format; **Apply** stores it in the text as
+`@key{option="value" …}` (e.g. `@symptoms{last=" ή "}`), and the chip gets a ⚙ mark and an underline; its tip shows the
+stored text. **Reset to the field's format** removes it.
+
 Enter makes a line break inside the sentence; pasted text is pasted as plain text. (The browser's own undo, Ctrl+Z,
 does not reach back across the re-colouring that follows each keystroke; **Reset the text** in the save dialog goes back
 to the saved version.)
@@ -155,10 +165,38 @@ The list shows each field's label, its `@key`, its type, whether it is required,
 **unused** (amber) means no sentence prints it. **↑ ↓** set the order of the boxes on the composer's form;
 **+ Add field** asks for a key (a-z, 0-9 and `_`, starting with a letter, not a built-in value).
 
-A selected field shows its **Label**, its **Key** with **Rename…**, **Type** (text, date, number), for dates the
-**Date format** (it wins everywhere the field is printed: `d/m/Y` → 20/02/2026, `j/n/Y` → 20/2/2026, `long` → 20
-Φεβρουαρίου 2026, or any PHP date pattern), **Default**, **Placeholder** and **Required**. **Used in** lists every
+A selected field shows its **Label**, its **Key** with **Rename…**, **Type** (text, date, number, radio, checkbox), for
+dates the **Date format** (it wins everywhere the field is printed: `d/m/Y` → 20/02/2026, `j/n/Y` → 20/2/2026, `long`
+→ 20 Φεβρουαρίου 2026, or any PHP date pattern), **Default**, **Placeholder** and **Required**. **Used in** lists every
 sentence that prints it; click one to open it in the Content tab.
+
+### Radio and checkbox fields
+
+**radio** = one of a list of options (round buttons on the form); **checkbox** = any number of them (tick boxes). Their
+**Options** list has, per option: a button / box (ticked on a new document = the default), the **label** shown on the
+form, the **printed text** when it should differ (e.g. label «Πόνος», printed «πόνο»; `{Ο|Η}` works), the option's id,
+and ↑ ↓ ✕. To add several at once, type them in the box under the list, one per line or separated by `;`, `|` or `·`
+(`Πόνος; Μούδιασμα; Αδυναμία`), then **+ Add options**. Ids are made from the labels and never change, because
+documents store the ids: a label can be corrected later without touching any document. A removed option simply stops
+printing in documents that had it ticked.
+
+### Format (how it prints)
+
+Every field can have its own format, the **master** for every place it is printed:
+
+| Option | For | Meaning |
+|---|---|---|
+| Before / After | all | printed around the value, only when it has one, e.g. `(` and `)` |
+| When empty | all | printed instead of `[Label]` when the value is empty; the document is then not stopped by a "Missing value" check |
+| Letters | all | `as-is`, `lower`, `upper`, `first` (a capital first letter) |
+| Between items | checkbox | default `, ` |
+| Before the last | checkbox | default ` και ` (` and ` in an English type); when only "Between items" is set, it is used here too |
+| As | checkbox | `inline` (joined in the sentence) or `list` (a bulleted list, one item per line; inside a table cell, a label or a patient-info row it stays inline) |
+
+**Example** under the options shows the result with the field's options or default. One use can print differently
+(the chip's own format, §3). The order that decides, option by option: **this use** > **the field's format** (and its
+Date format) > **the sentence's date format** > the defaults. A format that cannot be read or does not fit the field
+(e.g. `sep` on a date) is refused when saving, with Go to source.
 
 ![Renaming a field: what changes, before it happens](images/07-rename.png)
 

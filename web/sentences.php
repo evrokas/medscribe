@@ -16,7 +16,7 @@ require_once __DIR__ . '/render_html.php';
 
 /** The engine's context for the blocks of a document (as render_document() makes it), in trace mode. */
 function sentences_ctx(array $type, array $inputs): array {
-    return ['values' => render_values($type, $inputs), 'gender' => (string)($inputs['patient']['gender'] ?? ''),
+    return ['values' => render_values($type, $inputs), 'raw' => render_raw_values($type, $inputs), 'lang' => $type['lang'] ?? 'gr', 'gender' => (string)($inputs['patient']['gender'] ?? ''),
             'fields' => $type['fields'] ?? [], 'issues' => [], 'has_patient' => ($type['has_patient'] ?? true) !== false,
             'trace' => true, 'mark_gender' => true];
 }
@@ -50,11 +50,13 @@ function sentences_for(array $type, array $inputs): array {
     foreach (render_expand_sections($type) as $sec) {
         foreach (($sec['blocks'] ?? []) as $b) {
             $c = $base; $c['datefmt'] = $b['datefmt'] ?? null; $c['src'] = 'block:' . $b['id'];
+            if (($sec['layout'] ?? '') === 'patient-info') $c['inline_only'] = true;   // as render_section(): no list in a row
+            $cl = $c; $cl['inline_only'] = true;                                        // nor in a label
             $edited = isset($inputs['blocks'][$b['id']]['text']);
             $latex = ($b['format'] ?? 'markup') === 'latex' && !$edited;
             $out[$b['id']] = [
                 'html' => sentences_html(render_block_text($b, $inputs), $c, $type, $latex),
-                'label' => isset($b['label']) && $b['label'] !== '' ? sentences_html((string)$b['label'], $c, $type) : '',
+                'label' => isset($b['label']) && $b['label'] !== '' ? sentences_html((string)$b['label'], $cl, $type) : '',
                 'on' => render_block_on($sec, $b, $inputs), 'edited' => $edited, 'latex' => $latex,
             ];
         }

@@ -162,6 +162,7 @@
   <script src="{{rel_url('/js/sections.js')}}"></script>
   <script src="{{rel_url('/js/composer.js')}}"></script>
   <script src="{{rel_url('/js/type_tree.js')}}"></script>
+  <script src="{{rel_url('/js/field_complete.js')}}"></script>
   <script src="{{rel_url('/js/type_chips.js')}}"></script>
   <script src="{{rel_url('/js/composer_write.js')}}"></script>
   <script src="{{rel_url('/js/pdf_pages.js')}}"></script>

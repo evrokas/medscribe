@@ -23,6 +23,12 @@
   var ta = function (b) { return b.querySelector('textarea[name^="btext["]'); };
   var pick = function (b) { return b.querySelector('.block-pick input'); };
 
+  // Ctrl-Space / "@" in the free-text and sentence boxes of the Form view lists the fields (web/js/field_complete.js)
+  if (window.MSFieldComplete && !locked) {
+    var fcItems = function () { return Object.keys(known).map(function (k) { return {key: k, label: known[k] || k}; }); };
+    form.querySelectorAll('textarea[name^="extra["], textarea[name^="btext["]').forEach(function (t) { window.MSFieldComplete.attachTextarea(t, fcItems); });
+  }
+
   /* ---------- views ---------- */
   function setView(v) {
     form.classList.toggle('cx-write', v === 'write');
@@ -130,6 +136,8 @@
   function openValue(chip) {
     closeValue();
     var id = chip.dataset.field, real = form.elements['fields[' + id + ']'];
+    var choice = form.querySelector('fieldset.cx-choice[data-field="' + CSS.escape(id) + '"]');
+    if (choice) return openChoice(chip, id, choice);
     if (!real) return;
     var isDate = real.type === 'date' || (real._flatpickr && real.getAttribute('type') !== 'text');
     pop = el('div', 'cx-pop'); pop.setAttribute('role', 'dialog');
@@ -149,6 +157,27 @@
     pop.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); put(); closeValue(); } });
     setTimeout(function () { var shown = inp._flatpickr && inp._flatpickr.altInput ? inp._flatpickr.altInput : inp; shown.focus(); }, 0);
   }
+  // a radio or checkbox field: the same options in the box, each bound to the real input of the Values list
+  function openChoice(chip, id, set) {
+    pop = el('div', 'cx-pop'); pop.setAttribute('role', 'dialog');
+    var box = el('fieldset', 'cx-choice'); box.appendChild(el('legend', '', known[id] || id));
+    [].forEach.call(set.querySelectorAll('input'), function (real) {
+      var lab = el('label', 'cx-opt'), inp = el('input');
+      inp.type = real.type; inp.name = 'cx-pop-' + id; inp.value = real.value; inp.checked = real.checked;
+      inp.addEventListener('change', function () {
+        if (inp.type === 'radio') { real.checked = true; } else { real.checked = inp.checked; }
+        real.dispatchEvent(new Event('input', {bubbles: true})); real.dispatchEvent(new Event('change', {bubbles: true}));
+      });
+      lab.append(inp, document.createTextNode(' ' + real.parentNode.textContent.trim()));
+      box.appendChild(lab);
+    });
+    var ok = el('button', 'ms-btn ms-primary', 'Done'); ok.type = 'button';
+    ok.addEventListener('click', function () { closeValue(); chip.focus && chip.focus(); });
+    pop.append(box, ok);
+    pop.addEventListener('keydown', function (e) { if (e.key === 'Escape' || (e.key === 'Enter' && e.target.type !== 'checkbox')) { e.preventDefault(); closeValue(); chip.focus && chip.focus(); } });
+    chip.closest('.block').appendChild(pop);
+    setTimeout(function () { var f = pop.querySelector('input:checked') || pop.querySelector('input'); if (f) f.focus(); }, 0);
+  }
   document.addEventListener('mousedown', function (e) {
     if (pop && !pop.contains(e.target) && !e.target.closest('.cx-v') && !e.target.closest('.flatpickr-calendar')) closeValue();
   });
@@ -157,7 +186,9 @@
   var vals = form.querySelector('fieldset.cx-values');
   function countValues() {
     if (!vals) return;
-    var ins = [].slice.call(vals.querySelectorAll('input[name^="fields["]')), n = ins.filter(function (i) { return i.value.trim() !== ''; }).length;
+    // one entry per field: a text box filled, or a radio / checkbox field with an option ticked
+    var ins = [].slice.call(vals.querySelectorAll('.row > label > input[name^="fields["], .row > fieldset.cx-choice'));
+    var n = ins.filter(function (i) { return i.tagName === 'FIELDSET' ? !!i.querySelector('input:checked:not([value=""])') : i.value.trim() !== ''; }).length;
     var c = vals.querySelector('.cx-values-count');
     if (!c) {
       c = el('button', 'cx-values-toggle'); c.type = 'button'; c.setAttribute('aria-expanded', 'false');

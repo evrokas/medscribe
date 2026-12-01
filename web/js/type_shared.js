@@ -39,7 +39,7 @@
         meta.appendChild(document.createTextNode(types.length ? ' · default in ' + types.length + ' type' + (types.length === 1 ? '' : 's') + ': ' + types.join(', ') : ' · default in no type'));
         main.appendChild(meta);
         if (C) {
-          var ed = C.editor(document, {text: T.sval(b, 'text'), known: BUILTIN, id: id, onChange: function (t) { h.setKey(b, 'text', S(t)); E.commit(); }});
+          var ed = C.editor(document, {text: T.sval(b, 'text'), known: BUILTIN, id: id, fieldInfo: function (k) { return {type: k === 'date' ? 'date' : 'text', format: {}}; }, onChange: function (t) { h.setKey(b, 'text', S(t)); E.commit(); }});
           main.appendChild(ed.el);
         }
         row.appendChild(main);

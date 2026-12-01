@@ -7,8 +7,12 @@
  *
  * TYPE DEFINITION (JSON, versioned in the store as `typedef/<name>`):
  *   name, label, lang (gr|en), paper (a4|a5), title, closing, stamp (yes|no), has_patient? (false = a practice document with no patient; "optional" = a patient may be given, the name is not required),
- *   fields: {id: {type: text|date|number, label, default?, placeholder?, required?, datefmt? (date fields: how the date prints
- *            everywhere it is used, also in a block with its own datefmt; without one: the block's datefmt, else d/m/Y)}}
+ *   fields: {id: {type: text|date|number|radio|checkbox, label, default?, placeholder?, required?, datefmt? (date fields: how the date prints
+ *            everywhere it is used, also in a block with its own datefmt; without one: the block's datefmt, else d/m/Y),
+ *            options? (radio / checkbox: [{id, label, text?}]; label = on the form, text = printed (only {m|f} markup), else the label;
+ *                      the document stores the option id(s): radio "id", checkbox ["id", ...]; default likewise),
+ *            format? {before, after, empty, case (as-is|lower|upper|first), sep, last, style (inline|list): checkbox only, fmt: date only}
+ *                     how the field prints everywhere (render_field_fmt: usage > field format/datefmt > block datefmt > defaults)}}
  *   reviewed?: date  the doctor reviewed the wording (an imported type: its kit file is no longer the reference)
  *   titles?: [..]  closings?: [..]   alternatives offered for the title / closing (the first is the default)
  *   shared?: {name: sha256}          shared components this type uses, pinned by hash (see render_resolve_type)
@@ -29,6 +33,9 @@
  * BLOCK TEXT MARKUP (everything else is escaped, so text can never break the build):
  *   {Ο|Η}      gender variant: first = male, second = female, from the patient's gender
  *   @name      a field of the type, or a built-in: patient, age, amka, clinic, date
+ *   @name{key=value ...}  the field with its own format here (the keys of `format`; a value with spaces in "double quotes",
+ *              no " or braces inside), e.g. @symptoms{sep=", " last=" ή "}, @op_date{fmt=long}; braces right after a token
+ *              holding an "=" are a format, any other braces are markup as usual
  *   {v:L4-5}   spine level, set with \V{...}        {br}  line break inside a table cell
  *   **bold**   *italic*   blank line = new paragraph, a single line break = a space
  *   \\<space> = a normal (not sentence-end) space;  to print a literal * or @ or { use a backslash
@@ -36,7 +43,7 @@
  * DOCUMENT INPUTS (JSON in documents.inputs):
  *   patient {prefix?, name, age, amka, gender (M|F|''), guid?}
  *   settings {clinic, title, closing, stamp, paper, date (YYYY-MM-DD), code?}
- *   fields {id: value}
+ *   fields {id: value}                                   (radio: an option id; checkbox: a list of option ids)
  *   blocks {blockId: {on?: bool, text?: string}}          choices and local edits (D9)
  *   groups {groupId: blockId|''}                          the chosen block of a choice group
  *   sections {sectionId: {on: bool}}                      optional sections
@@ -117,7 +124,7 @@ function render_feature_add(array $type, array $inputs, string $feature): array 
                 break;
             case 'set':
                 $undo[] = ['t' => 'field', 'k' => $op['field'], 'had' => array_key_exists($op['field'], $inputs['fields'] ?? []), 'v' => $inputs['fields'][$op['field']] ?? null];
-                $inputs['fields'][$op['field']] = (string)$op['value'];
+                $inputs['fields'][$op['field']] = is_array($op['value'] ?? null) ? array_values(array_map('strval', $op['value'])) : (string)($op['value'] ?? '');   // a list for a checkbox field
                 break;
             case 'add':
                 $sec = $op['section']; $cur = $inputs['extra'][$sec][0]['text'] ?? '';
@@ -175,6 +182,151 @@ function render_format_date(string $iso, string $fmt = 'd/m/Y'): string {
     return $d->format($fmt);
 }
 
+/** The field types a type may declare (radio: one option; checkbox: any number of options). */
+const RENDER_FIELD_TYPES = ['text', 'date', 'number', 'radio', 'checkbox'];
+const RENDER_BUILTINS = ['patient', 'age', 'amka', 'clinic', 'date'];
+
+/**
+ * Format options (a field's `format`, and a usage override @name{key=value ...}): option => the field types it fits
+ * ('*' = every type; built-ins count as text, @date as a date).
+ */
+const RENDER_FMT_KEYS = ['before' => '*', 'after' => '*', 'empty' => '*', 'case' => '*',
+                         'sep' => 'checkbox', 'last' => 'checkbox', 'style' => 'checkbox', 'fmt' => 'date'];
+const RENDER_FMT_CASES = ['as-is', 'lower', 'upper', 'first'];
+const RENDER_FMT_STYLES = ['inline', 'list'];
+
+/**
+ * Parse the inside of a usage override, `sep=", " last=" και " case=lower`: key=value pairs, a value in double quotes
+ * (no " inside) or without spaces; pairs separated by spaces or ";". Returns [options, errors].
+ */
+function render_parse_fmt(string $s): array {
+    $opts = []; $err = []; $pos = 0; $len = strlen($s);
+    while ($pos < $len) {
+        if (!preg_match('/\G[\s;]*([a-z]+)\s*=\s*(?:"([^"]*)"|([^\s";]*))[\s;]*/A', $s, $m, 0, $pos) || $m[0] === '') {
+            $err[] = 'cannot read «' . substr($s, $pos) . '» (write key=value, a value with spaces in "double quotes")';
+            break;
+        }
+        $opts[$m[1]] = isset($m[3]) && $m[3] !== '' ? $m[3] : $m[2];
+        $pos += strlen($m[0]);
+    }
+    return [$opts, $err];
+}
+
+/** Problems of a set of format options for a field type ('' for a built-in token; 'date' for @date). */
+function render_fmt_errors(array $opts, string $ftype): array {
+    $err = [];
+    foreach ($opts as $k => $v) {
+        if (!array_key_exists($k, RENDER_FMT_KEYS)) { $err[] = "unknown format option «{$k}» (" . implode(', ', array_keys(RENDER_FMT_KEYS)) . ')'; continue; }
+        if (!is_string($v)) { $err[] = "format option $k must be text"; continue; }
+        $fits = RENDER_FMT_KEYS[$k];
+        if ($fits !== '*' && $fits !== $ftype) $err[] = "format option «{$k}» is only for $fits fields";
+        if ($k === 'case' && !in_array($v, RENDER_FMT_CASES, true)) $err[] = 'case must be ' . implode(', ', RENDER_FMT_CASES);
+        if ($k === 'style' && !in_array($v, RENDER_FMT_STYLES, true)) $err[] = 'style must be ' . implode(' or ', RENDER_FMT_STYLES);
+        if ($k === 'fmt' && trim($v) === '') $err[] = 'fmt must be a date format such as d/m/Y, or "long"';
+    }
+    return $err;
+}
+
+/**
+ * The format a field prints with, one option at a time: the usage override > the field's `format` (and its older
+ * `datefmt`) > the block's datefmt (dates) > the defaults (checkbox: ", " and, before the last item, " και " in a
+ * Greek type, " and " in an English one).
+ */
+function render_field_fmt(array $field, array $usage, ?string $blockDatefmt, string $lang): array {
+    $f = ['case' => 'as-is', 'style' => 'inline', 'sep' => ', ', 'last' => $lang === 'en' ? ' and ' : ' και ', 'before' => '', 'after' => '',
+          'fmt' => $blockDatefmt ?? 'd/m/Y'];
+    if (isset($field['datefmt']) && is_string($field['datefmt']) && $field['datefmt'] !== '') $f['fmt'] = $field['datefmt'];
+    foreach ([is_array($field['format'] ?? null) ? $field['format'] : [], $usage] as $layer) {
+        foreach ($layer as $k => $v) if (array_key_exists($k, RENDER_FMT_KEYS) && is_string($v)) $f[$k] = $v;
+        // a separator given without `last` also ends the list (sep=" · " gives "a · b · c")
+        if (isset($layer['sep']) && !isset($layer['last'])) $f['last'] = $layer['sep'];
+    }
+    return $f;
+}
+
+function render_apply_case(string $s, string $case): string {
+    switch ($case) {
+        case 'lower': return mb_strtolower($s);
+        case 'upper': return mb_strtoupper($s);
+        case 'first': return preg_replace_callback('/\p{L}/u', fn($m) => mb_strtoupper($m[0]), $s, 1);
+    }
+    return $s;
+}
+
+/** An option's printed text with its {m|f} gender pairs resolved (both forms "m/f" while the gender is unknown). */
+function render_option_text(array $opt, string $gender): string {
+    $t = (string)($opt['text'] ?? ($opt['label'] ?? ''));
+    return preg_replace_callback('/(?<!\\\\)\{([^{}|]*)\|([^{}]*)\}/u', fn($m) => $gender === 'M' ? $m[1] : ($gender === 'F' ? $m[2] : $m[1] . '/' . $m[2]), $t);
+}
+
+/** The chosen options' texts, in the order of the options (unknown ids are left out). */
+function render_choice_items(array $field, $raw, string $gender): array {
+    $ids = is_array($raw) ? array_map('strval', $raw) : (((string)$raw) === '' ? [] : [(string)$raw]);
+    $out = [];
+    foreach (($field['options'] ?? []) as $o) if (is_array($o) && in_array((string)($o['id'] ?? ''), $ids, true)) $out[] = render_option_text($o, $gender);
+    return $out;
+}
+
+/** Items joined: a, b και c. */
+function render_join(array $items, string $sep, string $last): string {
+    if (count($items) < 2) return implode('', $items);
+    return implode($sep, array_slice($items, 0, -1)) . $last . end($items);
+}
+
+/** A field's value as plain text in its own (master) format, without before/after: what render_values() gives. */
+function render_field_plain(array $field, $raw, string $gender, string $lang): string {
+    $ft = $field['type'] ?? 'text';
+    $f = render_field_fmt($field, [], null, $lang);
+    if ($ft === 'radio' || $ft === 'checkbox') return render_apply_case(render_join(render_choice_items($field, $raw, $gender), $f['sep'], $f['last']), $f['case']);
+    $v = trim(is_array($raw) ? '' : (string)$raw);
+    if ($v === '' || $ft === 'date' || empty($field['format'])) return $v;   // a date stays ISO here (formatted where it prints)
+    return render_apply_case($v, $f['case']);
+}
+
+/** The raw input of every field (a choice field: its option id(s)), and the document date as ISO under 'date'. */
+function render_raw_values(array $type, array $inputs): array {
+    $r = ['date' => (string)($inputs['settings']['date'] ?? '')];
+    foreach (($type['fields'] ?? []) as $id => $f) $r[$id] = $inputs['fields'][$id] ?? ($f['default'] ?? '');
+    return $r;
+}
+
+/**
+ * One @token with a format (a field with a `format`, a choice field, or a usage override): LaTeX, and the issues.
+ * Plain fields with no format never come here, so the documents made before formats existed print byte for byte the same.
+ */
+function render_token_formatted(string $name, array $usage, array &$ctx): string {
+    $field = $ctx['fields'][$name] ?? [];
+    $ft = $field['type'] ?? ($name === 'date' ? 'date' : 'text');
+    $f = render_field_fmt($field, $usage, $ctx['datefmt'] ?? null, $ctx['lang'] ?? 'gr');
+    $gender = (string)($ctx['gender'] ?? '');
+    $raw = array_key_exists($name, $ctx['raw'] ?? []) ? $ctx['raw'][$name] : ($ctx['values'][$name] ?? '');
+    $items = null;
+    if ($ft === 'radio' || $ft === 'checkbox') {
+        // lower / upper per item; first = the first letter of the whole value (of each item in a list)
+        $items = render_choice_items($field, $raw, $gender);
+        if ($f['case'] !== 'first' || $f['style'] === 'list') $items = array_map(fn($x) => render_apply_case($x, $f['case']), $items);
+        $empty = !$items;
+    } else {
+        $v = trim(is_array($raw) ? '' : (string)$raw);
+        if ($ft === 'date' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) $v = render_format_date($v, $f['fmt']);
+        elseif ($ft === 'date' && $name === 'date') $v = (string)($ctx['values']['date'] ?? '');
+        $v = render_apply_case($v, $f['case']);
+        $empty = $v === '';
+    }
+    if ($empty) {
+        if (array_key_exists('empty', $f)) return tex_escape($f['empty']);
+        $ctx['issues']['missing'][$name] = true; render_issue_at($ctx, "missing:$name");
+        return tex_escape('[' . ($field['label'] ?? $name) . ']');
+    }
+    if ($items !== null && $f['style'] === 'list' && empty($ctx['inline_only'])) {
+        // a bulleted list (a checkbox field written with style=list): before / after are lines around it
+        $list = "\\begin{itemize}\n" . implode("\n", array_map(fn($x) => '  \\item ' . render_item_guard(tex_escape($x)) . tex_escape($x), $items)) . "\n\\end{itemize}";
+        return ($f['before'] !== '' ? tex_escape($f['before']) : '') . "\n" . $list . "\n" . ($f['after'] !== '' ? tex_escape($f['after']) : '');
+    }
+    $text = $items !== null ? render_apply_case(render_join($items, $f['sep'], $f['last']), $f['case'] === 'first' ? 'first' : 'as-is') : $v;
+    return tex_escape($f['before'] . $text . $f['after']);
+}
+
 /** Built-in tokens and field values for a document, as plain (unescaped) strings. */
 function render_values(array $type, array $inputs): array {
     $p = $inputs['patient'] ?? [];
@@ -188,14 +340,16 @@ function render_values(array $type, array $inputs): array {
     ];
     foreach (($type['fields'] ?? []) as $id => $f) {
         $val = $inputs['fields'][$id] ?? ($f['default'] ?? '');
-        $v[$id] = trim((string)$val);
+        $v[$id] = in_array($f['type'] ?? 'text', ['radio', 'checkbox'], true) || !empty($f['format'])
+                ? render_field_plain($f, $val, (string)($p['gender'] ?? ''), $type['lang'] ?? 'gr')
+                : trim(is_array($val) ? '' : (string)$val);
     }
     return $v;
 }
 
 /** Split markup into tokens. Returns [['t' => kind, ...], ...]. */
 function render_tokenize(string $text): array {
-    $re = '/(\\\\[\\\\*@{}|]|\\\\ |\{br\}|\{v:[^{}]*\}|\{[^{}|]*\|[^{}]*\}|(?<![\w@])@[a-z][a-z0-9_]*|\*\*|\*|\n\n+|\n)/u';
+    $re = '/(\\\\[\\\\*@{}|]|\\\\ |\{br\}|\{v:[^{}]*\}|\{[^{}|]*\|[^{}]*\}|(?<![\w@])@[a-z][a-z0-9_]*(?:\{[^{}]*=[^{}]*\})?|\*\*|\*|\n\n+|\n)/u';
     $parts = preg_split($re, $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
     $out = [];
     foreach ($parts as $x) {
@@ -207,7 +361,11 @@ function render_tokenize(string $text): array {
         elseif (preg_match('/^\\\\([\\\\*@{}|])$/', $x, $m)) $out[] = ['t' => 'text', 'v' => $m[1]];
         elseif (preg_match('/^\{v:([^{}]*)\}$/', $x, $m)) $out[] = ['t' => 'level', 'v' => $m[1]];
         elseif (preg_match('/^\{([^{}|]*)\|([^{}]*)\}$/', $x, $m)) $out[] = ['t' => 'gender', 'm' => $m[1], 'f' => $m[2]];
-        elseif ($x[0] === '@' && strlen($x) > 1) $out[] = ['t' => 'token', 'v' => substr($x, 1)];
+        elseif ($x[0] === '@' && preg_match('/^@[a-z][a-z0-9_]*(?:\{[^{}]*=[^{}]*\})?$/', $x)) {   // a captured token, never text such as "@@h"
+            // @name, or @name{key=value ...}: the field with a format of its own here (render_parse_fmt)
+            $b = strpos($x, '{');
+            $out[] = $b === false ? ['t' => 'token', 'v' => substr($x, 1)] : ['t' => 'token', 'v' => substr($x, 1, $b - 1), 'fmt' => substr($x, $b + 1, -1)];
+        }
         else $out[] = ['t' => 'text', 'v' => $x];
     }
     return $out;
@@ -250,8 +408,18 @@ function render_markup(string $text, array &$ctx): string {
             case 'token':
                 $name = $tk['v'];
                 if (!array_key_exists($name, $ctx['values'])) { $ctx['issues']['unknown'][$name] = true; render_issue_at($ctx, "unknown:$name"); $out .= tex_escape('@' . $name); break; }
-                $val = $ctx['values'][$name];
                 $ftype = $ctx['fields'][$name]['type'] ?? ($name === 'date' ? 'date' : 'text');
+                $usage = [];
+                if (isset($tk['fmt'])) {
+                    [$usage, $ferr] = render_parse_fmt($tk['fmt']);
+                    $ferr = array_merge($ferr, render_fmt_errors($usage, in_array($ftype, ['date', 'checkbox'], true) ? $ftype : 'text'));
+                    if ($ferr) { $ctx['issues']['badfmt'][$name] = implode('; ', $ferr); render_issue_at($ctx, "badfmt:$name"); $usage = []; }
+                }
+                if ($usage || in_array($ftype, ['radio', 'checkbox'], true) || !empty($ctx['fields'][$name]['format'])) {
+                    $out .= render_trace($ctx, 'field:' . $name, render_token_formatted($name, $usage, $ctx), isset($ctx['fields'][$name]));
+                    break;
+                }
+                $val = $ctx['values'][$name];
                 if ($ftype === 'date' && $val !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $val)) {
                     $val = render_format_date($val, $ctx['fields'][$name]['datefmt'] ?? ($ctx['datefmt'] ?? 'd/m/Y'));   // field > block > d/m/Y
                 }
@@ -296,7 +464,7 @@ function render_medtable(array $section, array $inputs, array &$ctx): string {
         if (trim((string)($r['name'] ?? '')) === '') continue;
         $cells = [];
         foreach (['name', 'dose', 'freq', 'days', 'notes'] as $k) {
-            $c = $ctx; $c['datefmt'] = null; $c['src'] = 'section:' . $section['id'];
+            $c = $ctx; $c['datefmt'] = null; $c['src'] = 'section:' . $section['id']; $c['inline_only'] = true;   // a table cell: no list inside
             $cells[] = '{' . render_markup(trim((string)($r[$k] ?? '')), $c) . '}';
             $ctx['issues'] = $c['issues'] ?? [];
         }
@@ -390,11 +558,12 @@ function render_section(array $section, array $inputs, array &$ctx): string {
     foreach ($blocks as $b) {
         if (!render_block_on($section, $b, $inputs)) continue;
         $c = $ctx; $c['datefmt'] = $b['datefmt'] ?? null; $c['src'] = 'block:' . $b['id'];
+        if ($layout === 'patient-info') $c['inline_only'] = true;   // an \Info{}{} value: no list inside
         $raw = render_block_text($b, $inputs);
         $tex = (($b['format'] ?? 'markup') === 'latex' && !isset($inputs['blocks'][$b['id']]['text']))
              ? $raw : render_markup($raw, $c);
         $ctx['issues'] = $c['issues'] ?? [];
-        $cl = $ctx; $cl['src'] = 'block:' . $b['id'];
+        $cl = $ctx; $cl['src'] = 'block:' . $b['id']; $cl['inline_only'] = true;   // a label: no list inside
         $label = isset($b['label']) ? render_markup($b['label'], $cl) : null;
         $ctx['issues'] = $cl['issues'] ?? [];
         if (trim($tex) === '') continue;
@@ -448,6 +617,45 @@ function render_section(array $section, array $inputs, array &$ctx): string {
     throw new InvalidArgumentException("unsupported layout $layout");
 }
 
+/** Problems of one field definition: its type, options (radio/checkbox), default, datefmt and format. */
+function render_validate_field(string $fid, array $f): array {
+    $e = [];
+    $ft = $f['type'] ?? 'text';
+    if (!in_array($ft, RENDER_FIELD_TYPES, true)) { $e[] = "field $fid: type must be one of " . implode(', ', RENDER_FIELD_TYPES); return $e; }
+    if (isset($f['datefmt'])) {
+        if (!is_string($f['datefmt']) || $f['datefmt'] === '') $e[] = "field $fid: datefmt must be a date format such as d/m/Y, or \"long\"";
+        elseif ($ft !== 'date') $e[] = "field $fid: datefmt is only for date fields (type \"date\")";
+    }
+    if (isset($f['format'])) {
+        if (!is_array($f['format']) || array_is_list($f['format']) && $f['format'] !== []) $e[] = "field $fid: format must be an object of options";
+        else foreach (render_fmt_errors($f['format'], in_array($ft, ['date', 'checkbox'], true) ? $ft : 'text') as $why) $e[] = "field $fid: $why";
+    }
+    $choice = in_array($ft, ['radio', 'checkbox'], true);
+    if (!$choice) {
+        if (isset($f['options'])) $e[] = "field $fid: options are only for radio and checkbox fields";
+        if (isset($f['default']) && !is_string($f['default'])) $e[] = "field $fid: the default must be text";
+        return $e;
+    }
+    $opts = $f['options'] ?? null;
+    if (!is_array($opts) || !$opts || !array_is_list($opts)) { $e[] = "field $fid: a $ft field needs a list of options"; return $e; }
+    $ids = [];
+    foreach ($opts as $i => $o) {
+        $n = $i + 1;
+        if (!is_array($o) || !is_string($o['id'] ?? null) || !preg_match('/^[a-z0-9][a-z0-9_]*$/', $o['id'])) { $e[] = "field $fid: option $n needs an id of a-z, 0-9 and _"; continue; }
+        if (isset($ids[$o['id']])) $e[] = "field $fid: option id {$o['id']} is used twice";
+        $ids[$o['id']] = 1;
+        if (!is_string($o['label'] ?? null) || trim($o['label']) === '') $e[] = "field $fid: option {$o['id']} needs a label";
+        if (isset($o['text']) && !is_string($o['text'])) $e[] = "field $fid: option {$o['id']}: text must be text";
+        if (preg_match('/(?<![\\\\\w@])@[a-z]/u', (string)($o['text'] ?? $o['label'] ?? ''))) $e[] = "field $fid: option {$o['id']}: an option's text cannot hold @fields";
+    }
+    if (array_key_exists('default', $f)) {
+        $d = $f['default'];
+        if ($ft === 'radio' && !(is_string($d) && ($d === '' || isset($ids[$d])))) $e[] = "field $fid: the default must be one of the option ids";
+        if ($ft === 'checkbox' && !(is_array($d) && array_is_list($d) && !array_filter($d, fn($x) => !is_string($x) || !isset($ids[$x])))) $e[] = "field $fid: the default must be a list of option ids";
+    }
+    return $e;
+}
+
 /** Validate a type definition; returns a list of problems (empty = fine). */
 /** Must a document of this type name a patient? (has_patient: true/absent = yes; false = no patient; "optional" = may.) */
 function render_patient_required(array $type): bool {
@@ -462,9 +670,7 @@ function render_validate_type(array $t): array {
     $seenS = []; $seenB = [];
     foreach (['titles', 'closings'] as $k) if (isset($t[$k]) && (!is_array($t[$k]) || array_filter($t[$k], fn($x) => !is_string($x)))) $e[] = "$k must be a list of strings";
     foreach (($t['fields'] ?? []) as $fid => $f) {
-        if (!isset($f['datefmt'])) continue;
-        if (!is_string($f['datefmt']) || $f['datefmt'] === '') $e[] = "field $fid: datefmt must be a date format such as d/m/Y, or \"long\"";
-        elseif (($f['type'] ?? 'text') !== 'date') $e[] = "field $fid: datefmt is only for date fields (type \"date\")";
+        $e = array_merge($e, render_validate_field((string)$fid, is_array($f) ? $f : []));
     }
     foreach (($t['sections'] ?? []) as $s) {
         if (empty($s['id'])) { $e[] = 'section without id'; continue; }
@@ -482,10 +688,13 @@ function render_validate_type(array $t): array {
             if (isset($seenB[$b['id']])) $e[] = "duplicate block {$b['id']}";
             $seenB[$b['id']] = 1;
             if (isset($b['group']) && !empty($b['default'])) $groupOn[$b['group']] = ($groupOn[$b['group']] ?? 0) + 1;
-            foreach (render_tokenize($b['text']) as $tk) {
-                if ($tk['t'] === 'token' && !in_array($tk['v'], ['patient', 'age', 'amka', 'clinic', 'date'], true) && !isset($t['fields'][$tk['v']])) {
-                    $e[] = "block {$b['id']}: unknown token @{$tk['v']}";
-                }
+            foreach (array_merge(render_tokenize($b['text']), isset($b['label']) && is_string($b['label']) ? render_tokenize($b['label']) : []) as $tk) {
+                if ($tk['t'] !== 'token') continue;
+                if (!in_array($tk['v'], RENDER_BUILTINS, true) && !isset($t['fields'][$tk['v']])) { $e[] = "block {$b['id']}: unknown token @{$tk['v']}"; continue; }
+                if (!isset($tk['fmt'])) continue;
+                $ft = $t['fields'][$tk['v']]['type'] ?? ($tk['v'] === 'date' ? 'date' : 'text');
+                [$o, $pe] = render_parse_fmt($tk['fmt']);
+                foreach (array_merge($pe, render_fmt_errors($o, in_array($ft, ['date', 'checkbox'], true) ? $ft : 'text')) as $why) $e[] = "block {$b['id']}: @{$tk['v']}{…}: $why";
             }
         }
         foreach ($groupOn as $g => $n) if ($n > 1) $e[] = "section {$s['id']}: choice group $g has $n defaults";
@@ -506,6 +715,7 @@ function render_checks(array $type, array $inputs, array $issues): array {
         $c[] = ['level' => 'error', 'msg' => 'Missing value: ' . ($type['fields'][$n]['label'] ?? $n), 'src' => isset($type['fields'][$n]) ? "field:$n" : $at("missing:$n")];
     }
     foreach (array_keys($issues['unknown'] ?? []) as $n) $c[] = ['level' => 'error', 'msg' => "Unknown token @$n", 'src' => $at("unknown:$n")];
+    foreach (($issues['badfmt'] ?? []) as $n => $why) $c[] = ['level' => 'error', 'msg' => "Format of @$n: $why", 'src' => $at("badfmt:$n")];
     if (!empty($issues['gender'])) $c[] = ['level' => 'error', 'msg' => 'The patient\'s gender is needed for the Greek text', 'src' => $at('gender')];
     if (empty($inputs['settings']['date'])) $c[] = ['level' => 'error', 'msg' => 'Document date is empty'];
     if (!in_array($inputs['settings']['clinic'] ?? '', RENDER_CLINICS, true)) $c[] = ['level' => 'error', 'msg' => 'Clinic is not set'];
@@ -524,7 +734,7 @@ function render_document(array $type, array $inputs, array $opts = []): array {
     $s = $inputs['settings'] ?? [];
     $p = $inputs['patient'] ?? [];
     $lang = $type['lang'] ?? 'gr';
-    $ctx = ['values' => render_values($type, $inputs), 'gender' => (string)($p['gender'] ?? ''),
+    $ctx = ['values' => render_values($type, $inputs), 'raw' => render_raw_values($type, $inputs), 'lang' => $lang, 'gender' => (string)($p['gender'] ?? ''),
             'fields' => $type['fields'] ?? [], 'issues' => [], 'has_patient' => ($type['has_patient'] ?? true) !== false,
             'trace' => !empty($opts['trace'])];
 

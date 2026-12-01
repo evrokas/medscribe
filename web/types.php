@@ -66,9 +66,12 @@ function types_sample_inputs(array $type, string $gender): array {
         'settings' => ['clinic' => RENDER_CLINICS[0], 'date' => date('Y-m-d'), 'title' => $type['title'] ?? '', 'closing' => $type['closing'] ?? '',
                        'stamp' => $type['stamp'] ?? 'no', 'paper' => $type['paper'] ?? 'a4', 'recipient' => ''],
         // a date field gets a real date (its default if that is one, else today), so its format shows in the preview
-        'fields' => array_map(fn($f) => ($f['type'] ?? 'text') === 'date'
+        // a radio field its default or first option, a checkbox field its default or first two options
+        'fields' => array_map(fn($f) => in_array($f['type'] ?? 'text', ['radio', 'checkbox'], true)
+                ? ($f['default'] ?? (($f['type'] === 'radio') ? (string)($f['options'][0]['id'] ?? '') : array_map(fn($o) => (string)($o['id'] ?? ''), array_slice(array_filter($f['options'] ?? [], 'is_array'), 0, 2))))
+                : (($f['type'] ?? 'text') === 'date'
                 ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($f['default'] ?? '')) ? $f['default'] : date('Y-m-d'))
-                : (string)(($f['default'] ?? '') !== '' ? $f['default'] : (($f['placeholder'] ?? '') !== '' ? $f['placeholder'] : ($f['label'] ?? ''))),
+                : (string)(($f['default'] ?? '') !== '' ? $f['default'] : (($f['placeholder'] ?? '') !== '' ? $f['placeholder'] : ($f['label'] ?? '')))),
             $type['fields'] ?? []),
     ];
     if (($type['has_patient'] ?? true) === false) $in['patient'] = ['name' => '', 'age' => '', 'gender' => '', 'amka' => ''];

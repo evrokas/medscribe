@@ -4,6 +4,14 @@
       <legend>{{{t('Values')}}}</legend>
       <div class="row">
         {% foreach($fields as $f): %}
+        {% if($f['type'] == 'radio' || $f['type'] == 'checkbox'): %}
+        <fieldset class="cx-choice" data-src="field:{{{$f['id']}}}" data-field="{{{$f['id']}}}"><legend>{{{$f['label']}}}{% if($f['required']): %} *{% endif %}</legend>
+          {% if($f['type'] == 'radio' && !$f['required']): %}<label class="cx-opt cx-opt-none"><input type="radio" name="fields[{{{$f['id']}}}]" value="" {% if($f['value'] === ''): %}checked{% endif %}> {{{t('none')}}}</label>{% endif %}
+          {% foreach($f['options'] as $o): %}
+          <label class="cx-opt"><input type="{{{$f['type']}}}" name="fields[{{{$f['id']}}}]{{{$f['type'] == 'checkbox' ? '[]' : ''}}}" value="{{{$o['id']}}}" {% if($o['on']): %}checked{% endif %}> {{{$o['label']}}}</label>
+          {% endforeach %}
+        </fieldset>
+        {% else: %}
         <label data-src="field:{{{$f['id']}}}">{{{$f['label']}}}{% if($f['required']): %} *{% endif %}
           {% if($f['type'] == 'date'): %}
           <input type="date" name="fields[{{{$f['id']}}}]" value="{{{$f['value']}}}">
@@ -11,6 +19,7 @@
           <input type="text" name="fields[{{{$f['id']}}}]" value="{{{$f['value']}}}" placeholder="{{{$f['placeholder']}}}" size="40" maxlength="1000">
           {% endif %}
         </label>
+        {% endif %}
         {% endforeach %}
       </div>
     </fieldset>

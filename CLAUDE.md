@@ -567,3 +567,20 @@ Progress is in the plan's §12. Built so far:
   (`--build`: a preview PDF per sample draft; headless Chromium shows no PDF inside the iframe; `SHOT_JS='…'` runs a script
   before the shot and prints its result, which is how the Write view was checked end to end):
   a temporary account and made-up drafts, removed afterwards; the browser is `tools/shot.js` (Chromium over CDP, no npm).
+
+## Patient age, choice fields, field formats, field list (2026-11-11)
+
+Plan and status: `docs/plans/fields-and-versions.md` (P2 "unused fields" and P3 "move a draft to a new type version" were
+decided against; not built).
+- **Age:** from the ZPMS date of birth, else from the AMKA (DDMMYY, Luhn-checked), at the document date
+  (`patient_age_auto()` in `web/patient.php`; the same rules in `web/js/patient_age.js`, loaded on every page). The JS
+  fills only an empty or still-automatic age and never changes anything on page load. ZPMS has a gender for very few
+  patients; MedScribe never guesses it.
+- **Field types `radio` / `checkbox`** with `options` [{id, label, text?}]; documents store option ids (a checkbox: a
+  list). **Formats:** a field's `format` and per-use overrides `@name{key="value" …}`; precedence usage > field > block
+  datefmt > defaults. The token rule exists twice (PHP `render_tokenize()`, JS `type_tree.js` `anyTokenRe()`): change
+  both and `tests/fixtures/tokens.json`. A field with no format and no override must keep the old code path
+  (byte-identical PDFs, `bin/check_m1.php`).
+- **Field list:** `web/js/field_complete.js` (Ctrl-Space or `@`), in the chip editor, the JSON tab and the composer's
+  text boxes. Browser test: `bin/check_chips_dom.js`.
+

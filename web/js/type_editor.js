@@ -36,7 +36,7 @@
     return String(s || '')
       .replace(/\{v:([^}]*)\}/g, '$1').replace(/\{br\}/g, ' ').replace(/\{([^{}|]*)\|[^{}]*\}/g, '$1')
       .replace(/\*\*|\*/g, '').replace(/\\ /g, ' ').replace(/\\([@*{}])/g, '$1')
-      .replace(/(^|[^\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)/gu, function (m, a, id) { return a + (fields && fields[id] ? '[' + fields[id] + ']' : '@' + id); })
+      .replace(/(^|[^\\\p{L}\p{N}_@])@([a-z][a-z0-9_]*)(?:\{[^{}]*=[^{}]*\})?/gu, function (m, a, id) { return a + (fields && fields[id] ? '[' + fields[id] + ']' : '@' + id); })
       .replace(/\s+/g, ' ').trim();
   }
   function cut(s, n) { return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; }
@@ -428,6 +428,14 @@
     if (!root || !T) return;
     ed.ta = root.querySelector('textarea[name=text]');
     ed.kind = root.getAttribute('data-kind'); ed.name = root.getAttribute('data-name');
+    // the JSON tab's text box: Ctrl-Space / "@" lists the fields too (read from the text when the list opens)
+    if (window.MSFieldComplete) window.MSFieldComplete.attachTextarea(ed.ta, function () {
+      var BL = {patient: 'Patient name', age: 'Age', amka: 'AMKA', clinic: 'Clinic', date: 'Document date'}, out = [], f = {};
+      try { f = fieldLabels(T.parse(ed.ta.value)); } catch (e) {}
+      Object.keys(f).forEach(function (k) { out.push({key: k, label: f[k]}); });
+      Object.keys(BL).forEach(function (k) { out.push({key: k, label: BL[k], hint: 'built-in'}); });
+      return out;
+    });
     try { ed.sharedLabels = JSON.parse(root.getAttribute('data-shared-labels') || '{}'); } catch (e) {}
     var saved = root.querySelector('.te-saved-text');   // the stored version's text (the box may hold text handed back unsaved)
     ed.baseline = canonical(saved ? saved.value : ed.ta.value);

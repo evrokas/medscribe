@@ -36,7 +36,7 @@
                     <label><input type="radio" name="patient[gender]" value="M" id="p-gender-M" {% if(($prefill['gender'] ?? '') == 'M'): %}checked{% endif %}> {{{t('Male')}}}</label>
                     <label><input type="radio" name="patient[gender]" value="F" id="p-gender-F" {% if(($prefill['gender'] ?? '') == 'F'): %}checked{% endif %}> {{{t('Female')}}}</label>
                 </fieldset>
-                <label class="ms-field">{{{t('Age')}}} <input type="text" class="ms-input" id="p-age" data-dob-hint="{{{t('from date of birth')}}}" name="patient[age]" value="{{{!empty($prefill['dob']) ? '' : ($prefill['age'] ?? '')}}}" placeholder="{{{!empty($prefill['dob']) ? t('from date of birth') : ''}}}" maxlength="16" size="8"></label>
+                <label class="ms-field">{{{t('Age')}}} <input type="text" class="ms-input" id="p-age" name="patient[age]" value="{{{$prefill['age'] ?? ''}}}" maxlength="16" size="8"></label>
                 <label class="ms-field">AMKA <input type="text" class="ms-input" id="p-amka" name="patient[amka]" value="{{{$prefill['amka'] ?? ''}}}" maxlength="11" size="12" inputmode="numeric"></label>
             </div>
             <p class="ms-sub" id="gender-hint">{{{t('The gender sets the Greek wording (Ο/Η ασθενής).')}}}</p>
@@ -97,7 +97,8 @@
   function fill(p) {
     el('p-guid').value = p.guid || ''; el('p-dob').value = p.dob || ''; el('p-name').value = p.name || '';
     ['M', 'F'].forEach(function (g) { el('p-gender-' + g).checked = p.gender === g; }); el('p-amka').value = p.amka || '';
-    var age = el('p-age'); age.value = p.dob ? '' : (p.age || ''); age.placeholder = p.dob ? age.dataset.dobHint : '';
+    el('p-age').value = p.age || '';   // computed by the server at the form's date; web/js/patient_age.js keeps it in step
+    el('p-age').form.dispatchEvent(new Event('ms-patient-filled'));
     el('patient-from-name').textContent = p.name || ''; el('patient-from').hidden = !p.guid;
   }
   function load(guid) {

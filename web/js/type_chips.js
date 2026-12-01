@@ -25,19 +25,40 @@
     while ((m = re.exec(text))) {
       if (!Object.prototype.hasOwnProperty.call(known, m[1])) continue;
       if (m.index > last) out.push({t: 'text', v: text.slice(last, m.index)});
-      out.push({t: 'chip', id: m[1]});
+      out.push({t: 'chip', id: m[1], fmt: m[2] || ''});
       last = m.index + m[0].length;
     }
     if (last < text.length) out.push({t: 'text', v: text.slice(last)});
     return out;
   }
-  function join(segs) { return segs.map(function (s) { return s.t === 'chip' ? '@' + s.id : s.v; }).join(''); }
+  function join(segs) { return segs.map(function (s) { return s.t === 'chip' ? '@' + s.id + (s.fmt || '') : s.v; }).join(''); }
   // the @names that are not fields of the type (shown as a warning, left as text)
   function unknownTokens(text, known) {
     var out = [], re = T.anyTokenRe(), m;
     while ((m = re.exec(text))) if (!Object.prototype.hasOwnProperty.call(known, m[1]) && out.indexOf(m[1]) < 0) out.push(m[1]);
     return out;
   }
+
+  // a usage format, the engine's rule (render_parse_fmt in web/render.php): 'sep=", " case=lower' -> {opts, err}
+  function parseFmt(inner) {
+    var opts = {}, re = /[\s;]*([a-z]+)\s*=\s*(?:"([^"]*)"|([^\s";]*))[\s;]*/y, pos = 0, m;
+    while (pos < inner.length) {
+      re.lastIndex = pos; m = re.exec(inner);
+      if (!m || !m[0]) return {opts: opts, err: 'cannot read «' + inner.slice(pos) + '»'};
+      opts[m[1]] = m[3] !== undefined && m[3] !== '' ? m[3] : (m[2] || '');
+      pos += m[0].length;
+    }
+    return {opts: opts, err: ''};
+  }
+  // {key: value} -> '{key="value" ...}' ('' when empty); null when a value cannot be written (a " or a brace in it)
+  function fmtText(opts) {
+    var keys = Object.keys(opts), bad = keys.some(function (k) { return /["{}]/.test(opts[k]); });
+    if (bad) return null;
+    return keys.length ? '{' + keys.map(function (k) { return k + '="' + opts[k] + '"'; }).join(' ') + '}' : '';
+  }
+  // the options a field type can take (RENDER_FMT_KEYS in web/render.php)
+  var FMT_KEYS = {before: '*', after: '*', empty: '*', 'case': '*', sep: 'checkbox', last: 'checkbox', style: 'checkbox', fmt: 'date'};
+  function fmtKeysFor(ftype) { return Object.keys(FMT_KEYS).filter(function (k) { return FMT_KEYS[k] === '*' || FMT_KEYS[k] === ftype; }); }
 
   // the block markup inside a plain-text piece, by the engine's own rule (render_tokenize in web/render.php):
   // [{v, k}] covering the text exactly; k = text | esc | cspace | br | level | gender | bold | ital
@@ -51,10 +72,12 @@
   }
 
   // ---------- DOM ----------
-  function chip(doc, id, label) {
+  // fmt: a usage format, "{sep=\", \"}" (with its braces) or ''; the chip is marked and its tip shows the stored text
+  function chip(doc, id, label, fmt) {
     var c = doc.createElement('span');
-    c.className = 'te-chip'; c.contentEditable = 'false'; c.setAttribute('data-token', id); c.tabIndex = 0;
-    c.setAttribute('data-tip', '@' + id); c.title = '@' + id; c.setAttribute('aria-label', 'Field ' + label + ', @' + id);
+    c.className = 'te-chip' + (fmt ? ' te-chip-fmt' : ''); c.contentEditable = 'false'; c.setAttribute('data-token', id); c.tabIndex = 0;
+    if (fmt) c.setAttribute('data-fmt', fmt);
+    c.setAttribute('data-tip', '@' + id + (fmt || '')); c.title = '@' + id + (fmt || ''); c.setAttribute('aria-label', 'Field ' + label + ', @' + id + (fmt ? ', own format ' + fmt : ''));
     c.textContent = label;
     return c;
   }
@@ -75,7 +98,7 @@
     }
     function state() { return (b ? ' te-mk-b' : '') + (it ? ' te-mk-i' : ''); }
     split(text, known).forEach(function (s) {
-      if (s.t === 'chip') { var c = chip(doc, s.id, known[s.id]); if (b) c.classList.add('te-mk-b'); if (it) c.classList.add('te-mk-i'); host.appendChild(c); return; }
+      if (s.t === 'chip') { var c = chip(doc, s.id, known[s.id], s.fmt); if (b) c.classList.add('te-mk-b'); if (it) c.classList.add('te-mk-i'); host.appendChild(c); return; }
       markup(s.v).forEach(function (m) {
         if (m.k === 'bold') { piece(m.v, 'te-mk te-mk-mark'); b = !b; return; }
         if (m.k === 'ital') { piece(m.v, 'te-mk te-mk-mark'); it = !it; return; }
@@ -94,7 +117,7 @@
         if (c.nodeType === 3) out += c.nodeValue;
         else if (c.nodeType === 1) {
           if (c.tagName === 'BR') { if (!c.hasAttribute('data-end') || c.nextSibling) out += '\n'; }
-          else if (c.hasAttribute('data-token')) out += '@' + c.getAttribute('data-token');
+          else if (c.hasAttribute('data-token')) out += '@' + c.getAttribute('data-token') + (c.getAttribute('data-fmt') || '');
           else if (c.hasAttribute('data-mk')) walk(c);
           // an inline wrapper the browser adds while typing next to coloured text (Chrome keeps the style that way):
           // only text inside, read as it is; the re-colouring after the edit removes it
@@ -110,7 +133,7 @@
     if (c.nodeType === 3) return c.nodeValue.length;
     if (c.nodeType !== 1) return 0;
     if (c.tagName === 'BR') return c.hasAttribute('data-end') ? 0 : 1;
-    if (c.hasAttribute('data-token')) return 1 + c.getAttribute('data-token').length;
+    if (c.hasAttribute('data-token')) return 1 + c.getAttribute('data-token').length + (c.getAttribute('data-fmt') || '').length;
     var n = 0; for (var k = c.firstChild; k; k = k.nextSibling) n += size(k); return n;
   }
   function offsetOf(host, node, off) {
@@ -183,7 +206,7 @@
     }
     function changed(t) { if (t === text) return; text = t; showWarn(); opts.onChange(t); }
 
-    ce.addEventListener('input', function () {
+    ce.addEventListener('input', function (e) {
       var r = read(ce);
       // what would be written must re-read to itself; otherwise stop here: plain text, nothing written
       if (r.strange || !roundTrips(doc, r.text, opts.known)) {
@@ -195,7 +218,103 @@
       }
       changed(r.text);
       if (!composing) refresh();
+      // the field list follows what is typed; an "@" typed opens it
+      if (fc) { var q = FC.queryAt(text.slice(0, caretOff())); if (q.start !== fcStart) fc.close(); else fc.update(q.q); }
+      else if (FC && e && e.inputType === 'insertText' && e.data === '@') fcShow();
     });
+
+    // ---------- the field list (Ctrl-Space or "@"; web/js/field_complete.js) ----------
+    var FC = typeof window !== 'undefined' ? window.MSFieldComplete : null, fc = null, fcStart = 0;
+    var BUILT = {patient: 1, age: 1, amka: 1, clinic: 1, date: 1};
+    function fcItems() {
+      return Object.keys(opts.known).map(function (k) {
+        var info = opts.fieldInfo ? opts.fieldInfo(k) : null;
+        return {key: k, label: opts.known[k] || k, hint: BUILT[k] ? 'built-in' : (info && info.type ? info.type : '')};
+      });
+    }
+    function caretOff() {
+      var sel = doc.getSelection && doc.getSelection();
+      return sel && sel.rangeCount && ce.contains(sel.focusNode) ? offsetOf(ce, sel.focusNode, sel.focusOffset) : text.length;
+    }
+    function fcShow() {
+      if (!FC || plain) return;
+      var q = FC.queryAt(text.slice(0, caretOff())), r = range().getBoundingClientRect();
+      if (!r || (!r.left && !r.top)) { var b = ce.getBoundingClientRect(); r = {left: b.left, top: b.bottom - 20, bottom: b.bottom}; }
+      fcStart = q.start;
+      fc = FC.menu({doc: doc, rect: r, items: fcItems(), q: q.q, onClose: function () { fc = null; }, onPick: function (it) {
+        var end = caretOff(), t = text.slice(0, fcStart) + '@' + it.key + text.slice(end);
+        build(ce, t, opts.known); ce.focus(); placeAt(ce, fcStart + 1 + it.key.length); after();
+      }});
+    }
+    if (FC) FC.attachTextarea(ta, fcItems);
+
+    // ---------- this use's own format (a click on a chip; the type editor passes fieldInfo) ----------
+    function openFmt(c) {
+      if (!opts.fieldInfo || plain) return;
+      var id = c.getAttribute('data-token'), info = opts.fieldInfo(id) || {};
+      var ftype = info.type || (id === 'date' ? 'date' : 'text');
+      if (ftype === 'radio' || ftype === 'number') ftype = 'text';
+      var cur = parseFmt((c.getAttribute('data-fmt') || '{}').slice(1, -1)).opts, master = info.format || {};
+      var defaults = {'case': 'as-is', style: 'inline', sep: ', ', last: info.lang === 'en' ? ' and ' : ' και ', fmt: info.datefmt || 'the block\'s, else d/m/Y'};
+      var pop = doc.createElement('div'); pop.className = 'ms-fmtpop'; pop.setAttribute('role', 'dialog');
+      var h = doc.createElement('div'); h.className = 'ms-fmtpop-head'; h.textContent = 'Format of «' + (opts.known[id] || id) + '» here'; pop.appendChild(h);
+      var note = doc.createElement('p'); note.className = 'ms-fmtpop-note';
+      note.textContent = 'Empty = the field\'s own format' + (Object.keys(master).length ? ' (' + fmtText(master) + ')' : '') + '. Only this use changes.'; pop.appendChild(note);
+      var inputs = {};
+      var NAMES = {before: 'Before', after: 'After', empty: 'When empty', 'case': 'Letters', sep: 'Between items', last: 'Before the last', style: 'As', fmt: 'Date format'};
+      var CHOICES = {'case': ['as-is', 'lower', 'upper', 'first'], style: ['inline', 'list']};
+      fmtKeysFor(ftype).forEach(function (k) {
+        var row = doc.createElement('label'); row.className = 'ms-fmtpop-row';
+        var name = doc.createElement('span'); name.textContent = NAMES[k]; row.appendChild(name);
+        var inp;
+        if (CHOICES[k]) {
+          inp = doc.createElement('select');
+          inp.appendChild(new Option('(field: ' + (master[k] || defaults[k]) + ')', ''));
+          CHOICES[k].forEach(function (v) { inp.appendChild(new Option(v, v)); });
+        } else {
+          inp = doc.createElement('input'); inp.type = 'text';
+          inp.placeholder = k === 'empty' ? (master.empty !== undefined ? '«' + master.empty + '»' : '[label] and a check') : (master[k] !== undefined ? '«' + master[k] + '»' : (defaults[k] !== undefined ? '«' + defaults[k] + '»' : ''));
+        }
+        if (cur[k] !== undefined) inp.value = cur[k];
+        if (k === 'empty') {
+          var on = doc.createElement('input'); on.type = 'checkbox'; on.checked = cur.empty !== undefined; on.title = 'Print this instead of the label when the value is empty';
+          inp.disabled = !on.checked; on.addEventListener('change', function () { inp.disabled = !on.checked; if (on.checked) inp.focus(); });
+          inputs.emptyOn = on; row.appendChild(on);
+        }
+        row.appendChild(inp); inputs[k] = inp; pop.appendChild(row);
+      });
+      var err = doc.createElement('p'); err.className = 'ms-fmtpop-err'; pop.appendChild(err);
+      var bar = doc.createElement('div'); bar.className = 'ms-fmtpop-bar';
+      function btn(label, fn, cls) { var b = doc.createElement('button'); b.type = 'button'; b.textContent = label; b.className = 'ms-btn' + (cls ? ' ' + cls : ''); b.addEventListener('click', fn); bar.appendChild(b); return b; }
+      function close() { pop.remove(); doc.removeEventListener('mousedown', outside, true); }
+      function outside(e) { if (!pop.contains(e.target)) close(); }
+      function apply(o) {
+        var t = fmtText(o);
+        if (t === null) { err.textContent = 'A value cannot hold " or { }.'; return; }
+        if (t) c.setAttribute('data-fmt', t); else c.removeAttribute('data-fmt');
+        close(); after(); ce.focus();
+      }
+      btn('Reset to the field\'s format', function () { apply({}); });
+      btn('Cancel', close);
+      btn('Apply', function () {
+        var o = {};
+        Object.keys(inputs).forEach(function (k) {
+          if (k === 'emptyOn') return;
+          if (k === 'empty') { if (inputs.emptyOn.checked) o.empty = inputs.empty.value; return; }
+          if (inputs[k].value !== '') o[k] = inputs[k].value;
+        });
+        apply(o);
+      }, 'ms-primary');
+      pop.appendChild(bar);
+      pop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); c.focus(); } });
+      doc.body.appendChild(pop);
+      var r = c.getBoundingClientRect();
+      pop.style.left = Math.max(4, Math.min(r.left, doc.documentElement.clientWidth - pop.offsetWidth - 8)) + 'px';
+      pop.style.top = (r.bottom + 6 + pop.offsetHeight > doc.documentElement.clientHeight ? Math.max(4, r.top - pop.offsetHeight - 6) : r.bottom + 6) + 'px';
+      doc.addEventListener('mousedown', outside, true);
+      var first = pop.querySelector('input:not([type=checkbox]):not([disabled]), select'); if (first) first.focus();
+    }
+    ce.addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('.te-chip'); if (c && ce.contains(c)) { e.preventDefault(); openFmt(c); } });
     // re-colour after an edit, the caret kept at its place in the text (not while an accent is being composed)
     var composing = false;
     function refresh() {
@@ -207,6 +326,9 @@
     ce.addEventListener('compositionstart', function () { composing = true; });
     ce.addEventListener('compositionend', function () { composing = false; ce.dispatchEvent(new Event('input')); });
     ce.addEventListener('keydown', function (e) {
+      if (fc && fc.key(e)) { e.preventDefault(); e.stopPropagation(); return; }
+      if (FC && FC.isOpenKey(e)) { e.preventDefault(); fcShow(); return; }
+      if (e.target !== ce && e.target.classList && e.target.classList.contains('te-chip') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openFmt(e.target); return; }
       if (e.key === 'Enter') { e.preventDefault(); insertText('\n'); }   // our own <br>, never a browser <div>
       if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'i')) { e.preventDefault(); wrap(e.key === 'b' ? '**' : '*', e.key === 'b' ? '**' : '*'); }
     });
@@ -267,7 +389,7 @@
     };
   }
 
-  var api = {markup: markup, offsetOf: offsetOf, placeAt: placeAt, split: split, join: join, unsafe: unsafe, unknownTokens: unknownTokens, build: build, read: read, roundTrips: roundTrips, editor: editor};
+  var api = {parseFmt: parseFmt, fmtText: fmtText, fmtKeysFor: fmtKeysFor, markup: markup, offsetOf: offsetOf, placeAt: placeAt, split: split, join: join, unsafe: unsafe, unknownTokens: unknownTokens, build: build, read: read, roundTrips: roundTrips, editor: editor};
   if (typeof window !== 'undefined') window.MSChips = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

@@ -54,8 +54,13 @@ The "Drafts" filter also shows documents half-way through issuing (code reserved
    the list (Enter picks the first match). Tags say when a type is English, A5, or has no patient.
 2. **Patient** (hidden for types with no patient, marked optional where it is optional):
    - **Find in ZPMS:** type at least two letters of the name, or the AMKA, and pick the patient. The name, gender,
-     AMKA and date of birth are copied in; the age is worked out at the document date.
-   - **By hand:** type the details yourself. This works for every type, and when ZPMS is not reachable.
+     AMKA and date of birth are copied in, and the **age** box is filled, worked out at the document date: from the
+     date of birth, or, when ZPMS has none (or an impossible one), from the AMKA's first six digits (DDMMYY). A grey note
+     next to the box says which ("from the date of birth" / "from the AMKA"). The gender comes from ZPMS when ZPMS has
+     it; most patients there have none yet, so check it.
+   - **By hand:** type the details yourself. This works for every type, and when ZPMS is not reachable. An empty age is
+     filled from the AMKA as you type it (only an AMKA whose check digit is right).
+   - **Changing the document date** recomputes the age. An age you typed yourself is never replaced.
    - **Gender** matters: the Greek text agrees with it (Ο/Η ασθενής).
 3. **Clinic** sets the letterhead (logo, address, phone). **Document date** is printed on the document; today is the
    default.
@@ -88,7 +93,8 @@ On a phone or a small window, **Document** and **Preview** are tabs, and the act
 
 The banner shows what will be printed: the name, gender, age, AMKA, and whether the patient came from ZPMS or was typed
 by hand. **Edit patient** opens the four fields in place. Changes apply to this document only: nothing is written back
-to ZPMS. When a Greek type has no gender set, the banner says **Gender needed for the Greek text**.
+to ZPMS. Changing the AMKA or the document date recomputes the age the same way as on the new-document page, unless
+the age was typed by hand. When a Greek type has no gender set, the banner says **Gender needed for the Greek text**.
 
 ### Document details
 
@@ -142,6 +148,11 @@ at once, together with every other place that uses the same value.
 **Values · N of M filled** (above the sections) opens the list of every value of the type, including those used only
 in sentences that are off.
 
+**Choice values.** Some values are a choice: round buttons (one option, e.g. Πλευρά: δεξιά / αριστερή; "none" leaves it
+empty) or tick boxes (any number of options, e.g. Συμπτώματα). Clicking such a value in a sentence opens the same
+options. The sentence prints the ticked options joined the way the type says, e.g. «πόνο, αιμωδίες και αδυναμία», or
+as a bulleted list.
+
 ### Editing a sentence for this patient
 
 ![A sentence being edited, and a value's box](images/composer-06-edit.png)
@@ -149,6 +160,9 @@ in sentences that are off.
 Click a sentence to edit it. It opens as text with its values as chips (hover a chip to see its `@field`).
 
 - **B** (or Ctrl+B) makes the selection bold; **@ Field** inserts a value at the cursor.
+- **Ctrl+Space**, or typing **@**, lists the values; the letters you type next narrow the list (by name, accents and
+  capitals do not matter: «ημερ» finds «Ημερομηνία χειρουργείου»). ↑ ↓ choose, Enter or Tab insert, Esc closes. The
+  same works in the "your own text" boxes.
 - **Done** (or Ctrl+Enter) keeps the change; **Cancel** (or Esc) leaves the sentence as it was.
 - The change is for this document only: the sentence says **edited for this document · Restore original**. **Restore
   original** brings back the type's wording. The type itself is never touched.

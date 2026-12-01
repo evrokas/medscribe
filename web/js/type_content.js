@@ -11,6 +11,20 @@
   var h = E.h, el = h.el, button = h.button, S = h.S, arr = h.arr;
 
   var BUILTIN_LABELS = {patient: 'Patient name', age: 'Age', amka: 'AMKA', clinic: 'Clinic', date: 'Document date'};
+  // a JSON node of the type -> plain JS (for a field's format)
+  function js(n) {
+    if (!n) return undefined;
+    if (n.t === 'o') { var o = {}; n.e.forEach(function (p) { o[p[0]] = js(p[1]); }); return o; }
+    if (n.t === 'a') return n.e.map(js);
+    return n.v;
+  }
+  // what the chip editor's format box needs about a field: its type, own format, date format and the type's language
+  function fieldInfo(id) {
+    var root = E.root(), f = T.get(T.get(root, 'fields') || {t: 'o', e: []}, id), lang = T.sval(root, 'lang') || 'gr';
+    if (!f) return {type: id === 'date' ? 'date' : 'text', format: {}, lang: lang};
+    var fm = js(T.get(f, 'format'));
+    return {type: T.sval(f, 'type') || 'text', format: fm && typeof fm === 'object' && !Array.isArray(fm) ? fm : {}, datefmt: T.sval(f, 'datefmt'), lang: lang};
+  }
   function known(root) { var k = {}; Object.keys(BUILTIN_LABELS).forEach(function (b) { k[b] = BUILTIN_LABELS[b]; }); var f = h.fieldLabels(root); Object.keys(f).forEach(function (x) { k[x] = f[x]; }); return k; }
   function isOn(b) { var d = T.get(b, 'default'); return !!(d && d.t === 'b' && d.v); }
   function onCount(blocks) { var on = 0; blocks.forEach(function (b) { if (isOn(b)) on++; }); return on + '/' + blocks.length; }
@@ -214,7 +228,7 @@
         main.appendChild(el('span', 'te-badge', 'Raw LaTeX: edit it under ⋯'));
         main.appendChild(pre);
       } else {
-        ed = C.editor(document, {text: T.sval(b, 'text'), known: this.kn, id: id, onChange: function (t) { h.setKey(b, 'text', S(t)); E.commit(); }});
+        ed = C.editor(document, {text: T.sval(b, 'text'), known: this.kn, id: id, fieldInfo: fieldInfo, onChange: function (t) { h.setKey(b, 'text', S(t)); E.commit(); }});
         ed.el.addEventListener('focusin', function () { self.active = {ed: ed, list: list, idx: idx, owner: owner, sec: sec, grp: grp ? grp.group : ''}; self.markActive(row); });
         main.appendChild(ed.el);
         this.editors.push(ed);
