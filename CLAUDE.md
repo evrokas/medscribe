@@ -290,8 +290,16 @@ A ZeusFw app scaffold copied from ZPMS: `fw`/`web/core` symlinks, `config/*.in` 
 - **Tests:** `bin/run_tests.sh` (`--static-only`, `--tex-only`) runs lint/YAML/route checks and
   `bin/check_m0.php`, the M0 acceptance check: store build is byte-identical to `build.sh`, manifest
   rebuild, old-build rebuild, and the `\input` isolation test (plain-text secret, not PHP).
-- **Kit change (committed in `~/devel/docs` as 8a6e291, not pushed):** `\DocDraft` and `\DocRevision` added to
+- **Kit change (`~/devel/docs` 8a6e291, pushed 2026-12-01):** `\DocDraft` and `\DocRevision` added to
   `evrtemplate.tex` (Q6); with both empty the PDF is unchanged.
+- **Kit change (`~/devel/docs` 369d0b1, 2026-12-01):** the doctor's logo prints at `\evrDrLogoScale` (0.75) of its
+  slot, centred in it, so nothing else in the header moves; imported as base release B4.
+  Body text size `\DocFontSize` (10.5pt; the class option stays 10pt, `\normalsize` is redefined): base release B5.
+  Titles never end a page (B6): section titles reserve room for themselves + `\evrKeepLines` (3) lines, no page break
+  between a line and the list after it, no single-line widows/orphans, and `\TitleKeep[n]` (a no-op right after a section
+  title). `render.php` puts `\TitleKeep` before topic titles, list and table intros and every paragraph ending in ":" (plus
+  `\nopagebreak` after it); the generated .tex defines a no-op `\TitleKeep` for letterheads before B6. Test:
+  `bin/check_breaks.php` (in the TeX suite).
 - CLI scripts boot through `bin/lib/cli_boot.php`, which must call `dbConnection::init()` itself.
 
 ## M1 engine and first type (2026-11-06)
@@ -479,6 +487,9 @@ A ZeusFw app scaffold copied from ZPMS: `fw`/`web/core` symlinks, `config/*.in` 
   heading; each letter is one pseudo-document (negative id from its content), so a second run changes nothing;
   `--dry-run` prints every text it would store. It has
   **not** been run on the real archive: those letters hold real patients' details, so the doctor runs it.
+- **`exitirio-ssk`** (spinal injury discharge letter, 2026-11-30) is a **draft** built on `enimerotiko` (same wording and slots),
+  with injury rows and grading schemes (AIS, Frankel, AO Spine, TLICS, SLIC) in the patient block; plan and release steps in
+  `docs/plans/spinal-injury-discharge.md`.
 - **Not done:** modules for the postop types, the rest of the §12.3 operations (SWAP, PROPOSE MEDROW with confirmation),
   M9 (scales, deferred by the plan).
 - **`odigies-auxeniki` and `odigies-tridymo`** (fixed 2026-11-06): before release they were rendered with the kit fixture's
@@ -584,3 +595,10 @@ decided against; not built).
 - **Field list:** `web/js/field_complete.js` (Ctrl-Space or `@`), in the chip editor, the JSON tab and the composer's
   text boxes. Browser test: `bin/check_chips_dom.js`.
 
+## Logo and favicons (2026-11-11)
+
+Source artwork and favicon drawings in `docs/brand/` (`medscribe-logo-source.png`, `favicon.svg`, `favicon-16.svg`);
+`python3 tools/make_logo.py` rebuilds `web/assets/brand/*` (`medscribe-logo-{1024,512,256,128}.png` with shadow,
+`medscribe-mark-{256,128,64}.png` without, for coloured backgrounds; app icons) and `web/favicon.ico` (16/32/48). The
+background cut-out uses a hand-drawn polygon around the front page that fits this artwork only. The icon `<link>`s and
+`web/site.webmanifest` are in `web/templates/page/main.zetem` (the framework's `favicon:` key takes one file only).

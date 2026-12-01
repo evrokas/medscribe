@@ -471,7 +471,8 @@ function render_medtable(array $section, array $inputs, array &$ctx): string {
         $rows[] = '\\DrugEntry' . implode('', $cells);
     }
     $title = isset($section['title_page']) && $rows ? "\\newpage\n\\begin{center}\n\\LARGE\\textbf{" . tex_escape($section['title_page']) . "}\n\\end{center}\n\\vspace{0.5cm}\n\n" : '';
-    $intro = $rows && isset($section['intro']) && $section['intro'] !== '' ? render_markup($section['intro'], $ctx) . "\n\n" : '';
+    // the intro keeps the header and the first rows with it (kit \TitleKeep, PLAN: titles never end a page)
+    $intro = $rows && isset($section['intro']) && $section['intro'] !== '' ? "\\TitleKeep[5]\n" . render_markup($section['intro'], $ctx) . "\n\n" : '';
     return $rows ? $title . $intro . "\\begin{MedTable}\n" . implode("\n", $rows) . "\n\\end{MedTable}\n" : '';
 }
 
@@ -511,11 +512,13 @@ function render_topics(array $section, array $inputs, array &$ctx): string {
             }
         }
         if (!$parts) continue;
-        $head = '  \\item \\textbf{' . render_trace($ctx, 'topic:' . $tp['id'], tex_escape($tp['title'])) . '}';
+        $head = "  \\TitleKeep\n" . '  \\item \\textbf{' . render_trace($ctx, 'topic:' . $tp['id'], tex_escape($tp['title'])) . '}';
         if (($tp['style'] ?? 'itemize') === 'paragraph') {
             // paragraphs; consecutive `item` blocks form a bullet list under the paragraph before them
             $out = []; $list = [];
             $flush = function () use (&$out, &$list) {
+                // a paragraph that heads the list keeps lines of it (not the topic's first paragraph: the title keeps that)
+                if ($list && count($out) > 1) $out[count($out) - 1] = "\\TitleKeep\n    " . $out[count($out) - 1];
                 if ($list) $out[] = "\\begin{itemize}\n" . implode("\n", array_map(fn($p) => '        \\item ' . render_item_guard($p) . $p, $list)) . "\n    \\end{itemize}";
                 $list = [];
             };
@@ -529,6 +532,15 @@ function render_topics(array $section, array $inputs, array &$ctx): string {
     if (!$items) return '';
     $head = isset($section['heading']) && $section['heading'] !== '' ? '\\section*{' . render_trace($ctx, 'section:' . $section['id'], tex_escape($section['heading'])) . "}\n" : '';
     return $head . '\\begin{enumerate}' . (string)($section['list_options'] ?? '') . "\n" . (($section['list_preamble'] ?? '') === '\\setlength{\\parskip}{6pt}' ? "\\setlength{\\parskip}{6pt}\n" : '') . implode("\n", $items) . "\n\\end{enumerate}\n";
+}
+
+/**
+ * A paragraph that ends with ":" introduces what follows (a list, the emergency box, more text): it never ends a page.
+ * The kit's \TitleKeep moves it to the next page unless 3 lines fit after it, and \nopagebreak ties it to the next
+ * thing (an unbreakable box moves together with it).
+ */
+function render_keep_title(string $tex): string {
+    return preg_match('/:[\s}]*$/u', $tex) ? "\\TitleKeep\n" . $tex . "\n\\nopagebreak" : $tex;
 }
 
 /** "{}" when an \item's text starts with "[" (LaTeX would read it as the item's optional label), else "". */
@@ -592,13 +604,13 @@ function render_section(array $section, array $inputs, array &$ctx): string {
     $head = isset($section['heading']) && $section['heading'] !== '' ? "\\$cmd$star{" . render_trace($ctx, 'section:' . $section['id'], tex_escape($section['heading'])) . "}\n" : '';
     switch ($layout) {
         case 'paragraphs':
-            return $head . implode("\n\n", array_column($items, 1)) . "\n";
+            return $head . implode("\n\n", array_map('render_keep_title', array_column($items, 1))) . "\n";
         case 'itemize': case 'enumerate':
             // "\item [" would read the bracket as an option: guard it with {}
             // a block may carry a trusted `bullet` (LaTeX, from the kit import) replacing the list marker
             $lines = array_map(fn($i) => '  \\item' . (isset($i[2]['bullet']) ? '[' . $i[2]['bullet'] . ']' : '') . ' ' . render_item_guard($i[1]) . $i[1], $items);
             $opt = (string)($section['list_options'] ?? '');
-            $intro = isset($section['intro']) && $section['intro'] !== '' ? render_markup($section['intro'], $ctx) . "\n\n" : '';
+            $intro = isset($section['intro']) && $section['intro'] !== '' ? "\\TitleKeep\n" . render_markup($section['intro'], $ctx) . "\n\n" : '';
             $pre = ($section['list_preamble'] ?? '') === '\\setlength{\\parskip}{6pt}' ? "\\setlength{\\parskip}{6pt}\n" : '';
             return $head . $intro . "\\begin{{$layout}}$opt\n" . $pre . implode("\n", $lines) . "\n\\end{{$layout}}\n";
         case 'description':
@@ -773,6 +785,7 @@ function render_document(array $type, array $inputs, array $opts = []): array {
     if (in_array($s['page_numbers'] ?? ($type['page_numbers'] ?? ''), ['all', 'yes', 'no'], true)) $tex .= $pc('DocPageNumbers', $s['page_numbers'] ?? $type['page_numbers']);
     if (!empty($type['recipient'])) $tex .= $pc('Recipient', tex_escape((string)($s['recipient'] ?? '')));
     if (!empty($s['revision'])) $tex .= $pc('DocRevision', tex_escape((string)$s['revision']));
-    $tex .= "\\input{evrtemplate}\n\n\\begin{document}\n\n" . implode("\n", $body) . "\n\\end{document}\n";
+    // letterheads before B6 have no \TitleKeep (titles kept with their text): there it does nothing
+    $tex .= "\\input{evrtemplate}\n\\ifdefined\\TitleKeep\\else\\newcommand\\TitleKeep[1][]{}\\fi\n\n\\begin{document}\n\n" . implode("\n", $body) . "\n\\end{document}\n";
     return [$tex, $ctx['issues']];
 }

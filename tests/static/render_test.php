@@ -105,7 +105,7 @@ eq(trim(render_section($t2, [], $ctx)), "A B\n\nC", 'an inline block continues t
 eq(trim(render_section($t2, ['blocks' => ['a' => ['on' => false]]], $ctx)), "B\n\nC", 'an inline block with nothing before it starts a paragraph');
 $t3 = ['id' => 'l', 'layout' => 'enumerate', 'intro' => 'Intro:', 'list_options' => '[label=\\arabic*.]', 'blocks' => []];
 eq(render_section($t3, [], $ctx), '', 'an empty list prints nothing, not even its intro');
-eq(render_section($t3, ['extra' => ['l' => [['text' => "[x], a\n\n[y]."]]]], $ctx), "Intro:\n\n\\begin{enumerate}[label=\\arabic*.]\n  \\item {}[x], a\n  \\item {}[y].\n\\end{enumerate}\n", 'list items from lines, intro, options, bracket guard');
+eq(render_section($t3, ['extra' => ['l' => [['text' => "[x], a\n\n[y]."]]]], $ctx), "\\TitleKeep\nIntro:\n\n\\begin{enumerate}[label=\\arabic*.]\n  \\item {}[x], a\n  \\item {}[y].\n\\end{enumerate}\n", 'list items from lines, intro, options, bracket guard');
 eq(render_section(['id' => 'pi', 'layout' => 'patient-info', 'blocks' => []], [], $ctx), "\\begin{PatientInfo}\n\n\\end{PatientInfo}\n", 'the patient block is printed even with no extra rows');
 eq(trim(render_section(['id' => 's', 'heading' => 'H', 'heading_level' => 'subsection', 'layout' => 'paragraphs', 'blocks' => [['id' => 'x', 'text' => 'X', 'default' => true]]], [], $ctx)), "\\subsection*{H}\nX", 'subsection heading');
 // medication table
@@ -276,6 +276,22 @@ eq(count($vt(['c' => ['type' => 'colour', 'label' => 'C']])), 1, 'unknown field 
 eq(count($vt($cf, '@side{style=list}')), 1, 'style is only for checkbox fields');
 eq(count($vt($cf, '@sym{case=shout}')), 1, 'bad case value');
 eq(count($vt(['c' => ['type' => 'radio', 'label' => 'C', 'options' => [['id' => 'a', 'label' => 'A', 'text' => 'see @x']]]])), 1, 'no @field in an option text');
+
+// titles are kept with their text (kit \TitleKeep): a "...:" paragraph, topic titles, list and table intros
+$kt = ['name' => 'k', 'lang' => 'gr', 'fields' => [], 'sections' => [
+  ['id' => 'p', 'layout' => 'paragraphs', 'blocks' => [['id' => 'p1', 'text' => 'Κείμενο.', 'default' => true], ['id' => 'p2', 'text' => '**Επικοινωνήστε εάν:**', 'default' => true]]],
+  ['id' => 'l', 'layout' => 'itemize', 'intro' => 'Εισαγωγή:', 'blocks' => [['id' => 'l1', 'text' => 'ένα', 'default' => true]]],
+  ['id' => 't', 'layout' => 'topics', 'topics' => [['id' => 'tp', 'title' => 'Θέμα', 'style' => 'paragraph', 'blocks' => [
+      ['id' => 't1', 'text' => 'Πρώτη.', 'default' => true], ['id' => 't2', 'text' => 'Όταν:', 'default' => true], ['id' => 't3', 'text' => 'α', 'default' => true, 'item' => true]]]]],
+]];
+[$kx] = render_document($kt, ['patient' => ['name' => 'A'], 'settings' => ['clinic' => 'Mandra', 'date' => '2026-01-01']]);
+eq(str_contains($kx, "Κείμενο.\n\n\\TitleKeep\n\\textbf{Επικοινωνήστε εάν:}\n\\nopagebreak"), true, 'a paragraph ending in ":" is kept with what follows');
+eq(substr_count($kx, "\\TitleKeep\nΚείμενο."), 0, 'an ordinary paragraph is not');
+eq(str_contains($kx, "\\TitleKeep\nΕισαγωγή:"), true, 'a list intro is kept with the list');
+eq(str_contains($kx, "  \\TitleKeep\n  \\item \\textbf{Θέμα}"), true, 'a topic title is kept with its text');
+eq(str_contains($kx, "\\TitleKeep\n    Όταν:"), true, 'a topic paragraph heading a bullet list is kept with it');
+eq(str_contains($kx, "\\TitleKeep\n    Πρώτη."), false, "the topic's first paragraph is left to the title");
+eq(str_contains($kx, "\\input{evrtemplate}\n\\ifdefined\\TitleKeep\\else\\newcommand\\TitleKeep[1][]{}\\fi\n"), true, 'older letterheads get a no-op \\TitleKeep');
 
 echo $fail ? "$fail of $n render tests FAILED\n" : '';
 exit($fail ? 1 : 0);
