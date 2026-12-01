@@ -1,7 +1,7 @@
 <div class="login-page">
     <div class="login-card">
         <div class="login-brand">
-            <img src="{{rel_url('assets/logo3.png')}}" alt="Logo">
+            <img src="{{rel_url('assets/brand/medscribe-logo-256.png')}}" alt="" width="256" height="256">
             <h1>MedScribe</h1>
         </div>
 

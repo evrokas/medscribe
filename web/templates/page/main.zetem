@@ -17,6 +17,13 @@
         <title>{{ $title }}</title>
     {% endif %}
 
+    {# icons: tools/make_logo.py #}
+    <link rel="icon" href="{{rel_url('favicon.ico')}}" sizes="16x16 32x32 48x48">
+    <link rel="icon" type="image/svg+xml" href="{{rel_url('assets/brand/favicon.svg')}}">
+    <link rel="apple-touch-icon" href="{{rel_url('assets/brand/apple-touch-icon.png')}}">
+    <link rel="manifest" href="{{rel_url('site.webmanifest')}}">
+    <meta name="theme-color" content="#036379">
+
     {% if(isset($links))foreach($links as $link): %}
         <link {{$link->getAttributes()}}>
     {% endforeach; %}

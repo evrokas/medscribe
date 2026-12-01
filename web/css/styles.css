@@ -9,7 +9,7 @@ a { color: var(--primary); }
 .wrapper-bare { justify-content: center; }
 
 .header { display: flex; align-items: center; gap: .75rem; padding: .6rem 1.2rem; background: var(--primary); color: #fff; }
-.header img { height: 2.2rem; }
+.header img { height: 2.4rem; width: auto; }
 .header h1 { margin: 0; font-size: 1.3rem; }
 .header-grid-2x1 { display: flex; justify-content: flex-end; gap: 1rem; padding: .3rem 1.2rem; background: var(--primary-dark); color: #fff; font-size: .9rem; }
 .header-grid-2x1 a { color: #fff; }
@@ -37,7 +37,7 @@ a { color: var(--primary); }
 .login-page { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem; box-sizing: border-box; }
 .login-card { width: 100%; max-width: 380px; background: #fff; border: 1px solid var(--border-color); border-radius: 10px; padding: 1.8rem; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
 .login-brand { display: flex; align-items: center; gap: .7rem; }
-.login-brand img { height: 2.6rem; } .login-brand h1 { margin: 0; color: var(--primary); }
+.login-brand img { height: 4.5rem; width: auto; } .login-brand h1 { margin: 0; color: var(--primary); }
 .login-subtitle { color: var(--dark-gray); }
 .field { margin-bottom: .9rem; display: flex; flex-direction: column; gap: .25rem; }
 .field input[type=text], .field input[type=password] { padding: .55rem .7rem; border: 1px solid var(--border-color); border-radius: 6px; font: inherit; }

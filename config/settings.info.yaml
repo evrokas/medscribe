@@ -7,9 +7,8 @@ meta:
   - http-equiv="X-UA-Compatible" content="IE=edge"
   - name="viewport" content="width=device-width, initial-scale=1.0"
 
-favicon:
-  type: image/png
-  src: assets/logo3.png
+# Favicons and app icons are linked in web/templates/page/main.zetem (the framework's `favicon:` key takes
+# only one file). Built by tools/make_logo.py into web/assets/brand/ and web/favicon.ico.
 
 # Session lifetime (zeusfw core/lib/SessionPolicy.php)
 session_idle_minutes: 60
