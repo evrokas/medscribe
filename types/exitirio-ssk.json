@@ -1,0 +1,483 @@
+{
+  "format": 1,
+  "name": "exitirio-ssk",
+  "label": "Εξιτήριο: κάκωση σπονδυλικής στήλης",
+  "lang": "gr",
+  "paper": "a4",
+  "draft": true,
+  "needs_review": [
+    "New type (2026-11-30, docs/plans/spinal-injury-discharge.md): structure built on enimerotiko, whose sentences and placeholders are copied verbatim; the injury details are extra rows of the patient block (the kit's \\Info rows).",
+    "The printed wording of the grading options (AIS, Frankel, AO Spine) is a standard short description written by Claude: the doctor checks or rewrites it.",
+    "Pick the grading schemes to keep; remove the others before release."
+  ],
+  "shared": {
+    "drug-library": "latest"
+  },
+  "fields": {
+    "admission_date": {
+      "type": "date",
+      "label": "Ημ. εισαγωγής"
+    },
+    "discharge_date": {
+      "type": "date",
+      "label": "Ημ. εξιτηρίου"
+    },
+    "surgery_date": {
+      "type": "date",
+      "label": "Ημ. χειρουργείου"
+    },
+    "injury_date": {
+      "type": "date",
+      "label": "Ημ. κάκωσης"
+    },
+    "symptoms": {
+      "type": "text",
+      "label": "Λόγος (συμπτώματα)",
+      "placeholder": "συμπτώματα"
+    },
+    "medical_history": {
+      "type": "text",
+      "label": "Ατομικό αναμνηστικό",
+      "placeholder": "παθήσεις, αντιπηκτική αγωγή, βηματοδότης, αλλεργίες"
+    },
+    "admission_picture": {
+      "type": "text",
+      "label": "Κλινική εικόνα κατά την εισαγωγή",
+      "placeholder": "GCS 15, νευρολογική εξέταση"
+    },
+    "imaging": {
+      "type": "text",
+      "label": "Απεικόνιση",
+      "placeholder": "CT / MRI"
+    },
+    "findings": {
+      "type": "text",
+      "label": "Ευρήματα απεικόνισης",
+      "placeholder": "ευρήματα"
+    },
+    "mechanism": {
+      "type": "text",
+      "label": "Μηχανισμός κάκωσης",
+      "placeholder": "πτώση από ύψος, τροχαίο, αθλητική κάκωση"
+    },
+    "injury_level": {
+      "type": "text",
+      "label": "Επίπεδο κάκωσης",
+      "placeholder": "π.χ. Θ12, Ο1"
+    },
+    "neuro_level": {
+      "type": "text",
+      "label": "Νευρολογικό επίπεδο",
+      "placeholder": "π.χ. Θ10"
+    },
+    "ais": {
+      "type": "radio",
+      "label": "ASIA Impairment Scale (AIS)",
+      "options": [
+        {
+          "id": "a",
+          "label": "A – πλήρης κάκωση"
+        },
+        {
+          "id": "b",
+          "label": "B – ατελής κάκωση: διατηρείται μόνο η αισθητικότητα"
+        },
+        {
+          "id": "c",
+          "label": "C – ατελής κάκωση: μυϊκή ισχύς κάτω από 3/5 στους περισσότερους βασικούς μύες"
+        },
+        {
+          "id": "d",
+          "label": "D – ατελής κάκωση: μυϊκή ισχύς τουλάχιστον 3/5 στους μισούς τουλάχιστον βασικούς μύες"
+        },
+        {
+          "id": "e",
+          "label": "E – φυσιολογική κινητικότητα και αισθητικότητα"
+        }
+      ]
+    },
+    "frankel": {
+      "type": "radio",
+      "label": "Frankel",
+      "options": [
+        {
+          "id": "a",
+          "label": "A – πλήρης κάκωση"
+        },
+        {
+          "id": "b",
+          "label": "B – μόνο αισθητικότητα"
+        },
+        {
+          "id": "c",
+          "label": "C – κινητικότητα χωρίς λειτουργική αξία"
+        },
+        {
+          "id": "d",
+          "label": "D – λειτουργική κινητικότητα"
+        },
+        {
+          "id": "e",
+          "label": "E – φυσιολογική"
+        }
+      ]
+    },
+    "ao_type": {
+      "type": "radio",
+      "label": "AO Spine θωρακοοσφυϊκή: τύπος",
+      "options": [
+        {
+          "id": "a0",
+          "label": "A0 – μικρό κάταγμα αποφύσεων"
+        },
+        {
+          "id": "a1",
+          "label": "A1 – συμπιεστικό κάταγμα μίας τελικής πλάκας"
+        },
+        {
+          "id": "a2",
+          "label": "A2 – κάταγμα διχασμού (pincer)"
+        },
+        {
+          "id": "a3",
+          "label": "A3 – ατελές εκρηκτικό κάταγμα"
+        },
+        {
+          "id": "a4",
+          "label": "A4 – πλήρες εκρηκτικό κάταγμα"
+        },
+        {
+          "id": "b1",
+          "label": "B1 – οστική ρήξη οπίσθιας ζώνης τάσης (Chance)"
+        },
+        {
+          "id": "b2",
+          "label": "B2 – ρήξη οπίσθιας ζώνης τάσης"
+        },
+        {
+          "id": "b3",
+          "label": "B3 – ρήξη πρόσθιας ζώνης τάσης (υπερέκταση)"
+        },
+        {
+          "id": "c",
+          "label": "C – μετατόπιση / εξάρθρημα"
+        }
+      ]
+    },
+    "ao_neuro": {
+      "type": "radio",
+      "label": "AO Spine: νευρολογική κατάσταση",
+      "options": [
+        {
+          "id": "n0",
+          "label": "N0 – νευρολογικά ακέραιος"
+        },
+        {
+          "id": "n1",
+          "label": "N1 – παροδικό νευρολογικό έλλειμμα που υποχώρησε"
+        },
+        {
+          "id": "n2",
+          "label": "N2 – ριζιτική συμπτωματολογία"
+        },
+        {
+          "id": "n3",
+          "label": "N3 – ατελής κάκωση νωτιαίου μυελού ή ιππουρίδας"
+        },
+        {
+          "id": "n4",
+          "label": "N4 – πλήρης κάκωση νωτιαίου μυελού"
+        },
+        {
+          "id": "nx",
+          "label": "NX – δεν είναι δυνατή η εκτίμηση"
+        }
+      ]
+    },
+    "ao_mod": {
+      "type": "checkbox",
+      "label": "AO Spine: τροποποιητές",
+      "options": [
+        {
+          "id": "m1",
+          "label": "M1 – αβέβαιη ακεραιότητα του οπίσθιου συνδεσμικού συμπλέγματος"
+        },
+        {
+          "id": "m2",
+          "label": "M2 – συνοδός νόσος που επηρεάζει τη θεραπεία"
+        }
+      ]
+    },
+    "tlics": {
+      "type": "number",
+      "label": "TLICS (0–10)"
+    },
+    "slic": {
+      "type": "number",
+      "label": "SLIC (0–10)"
+    },
+    "operation": {
+      "type": "text",
+      "label": "Επέμβαση",
+      "placeholder": "π.χ. οπίσθια σπονδυλοδεσία Θ11–Ο2 με διαυχενικές βίδες"
+    },
+    "transfer_hospital": {
+      "type": "text",
+      "label": "Νοσοκομείο μεταφοράς",
+      "placeholder": "νοσοκομείο"
+    }
+  },
+  "sections": [
+    {
+      "id": "s1",
+      "slot": "import.enimerotiko.patient",
+      "layout": "patient-info",
+      "blocks": [
+        {
+          "id": "s1_b1",
+          "text": "@admission_date",
+          "default": true,
+          "label": "Ημ. Εισαγωγής",
+          "datefmt": "d-m-Y"
+        },
+        {
+          "id": "s1_b2",
+          "text": "@discharge_date",
+          "default": true,
+          "label": "Ημ. Εξιτηρίου",
+          "datefmt": "d-m-Y"
+        },
+        {
+          "id": "inj_date",
+          "label": "Ημ. Κάκωσης",
+          "text": "@injury_date",
+          "default": true,
+          "datefmt": "d-m-Y"
+        },
+        {
+          "id": "inj_mech",
+          "label": "Μηχανισμός",
+          "text": "@mechanism",
+          "default": true
+        },
+        {
+          "id": "inj_level",
+          "label": "Επίπεδο κάκωσης",
+          "text": "@injury_level",
+          "default": true
+        },
+        {
+          "id": "inj_neuro",
+          "label": "Νευρολογικό επίπεδο",
+          "text": "@neuro_level",
+          "default": false
+        },
+        {
+          "id": "inj_ais",
+          "label": "ASIA (AIS)",
+          "text": "@ais",
+          "default": false
+        },
+        {
+          "id": "inj_frankel",
+          "label": "Frankel",
+          "text": "@frankel",
+          "default": false
+        },
+        {
+          "id": "inj_ao",
+          "label": "AO Spine",
+          "text": "@ao_type",
+          "default": false
+        },
+        {
+          "id": "inj_ao_neuro",
+          "label": "AO Spine N",
+          "text": "@ao_neuro",
+          "default": false
+        },
+        {
+          "id": "inj_ao_mod",
+          "label": "AO Spine M",
+          "text": "@ao_mod",
+          "default": false
+        },
+        {
+          "id": "inj_tlics",
+          "label": "TLICS",
+          "text": "@tlics/10",
+          "default": false
+        },
+        {
+          "id": "inj_slic",
+          "label": "SLIC",
+          "text": "@slic/10",
+          "default": false
+        },
+        {
+          "id": "s1_b3",
+          "text": "@surgery_date",
+          "default": false,
+          "label": "Ημ. Χειρουργείου",
+          "datefmt": "d-m-Y"
+        },
+        {
+          "id": "inj_op",
+          "label": "Επέμβαση",
+          "text": "@operation",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "slot": "import.enimerotiko.s2",
+      "layout": "paragraphs",
+      "heading": "Ιστορικό",
+      "blocks": [
+        {
+          "id": "s2_b1",
+          "group": "opening",
+          "text": "{Ο|Η} ασθενής διακομίσθηκε στα ΤΕΠ της κλινικής στις @admission_date λόγω @symptoms.",
+          "default": true
+        },
+        {
+          "id": "s2_b3",
+          "group": "opening",
+          "text": "{Ο|Η} ασθενής εξετάσθηκε για πρώτη φορά στις @admission_date λόγω @symptoms.",
+          "default": false
+        },
+        {
+          "id": "s2_b2",
+          "text": "Από το ατομικό αναμνηστικό: @medical_history.",
+          "default": true,
+          "inline": true
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "slot": "import.enimerotiko.s3",
+      "layout": "paragraphs",
+      "heading": "Κλινική εικόνα και απεικονιστικός έλεγχος",
+      "blocks": [
+        {
+          "id": "s3_b1",
+          "text": "Κατά την εισαγωγή {ο|η} ασθενής παρουσίαζε @admission_picture.",
+          "default": true
+        },
+        {
+          "id": "s3_b2",
+          "text": "Από τον απεικονιστικό έλεγχο με @imaging διαπιστώθηκε @findings.",
+          "default": true,
+          "inline": true
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "slot": "import.enimerotiko.s4",
+      "layout": "paragraphs",
+      "heading": "Πορεία",
+      "blocks": [],
+      "placeholder": "Θεραπεία, χειρουργείο (ημερομηνία, κλινική, είδος), μετεγχειρητική πορεία, επιπλοκές, εξετάσεις κατά τη νοσηλεία."
+    },
+    {
+      "id": "s5",
+      "slot": "import.enimerotiko.s5",
+      "layout": "paragraphs",
+      "heading": "Παρούσα κατάσταση",
+      "blocks": [],
+      "placeholder": "Νευρολογική εικόνα κατά το εξιτήριο, κινητοποίηση, αυτοεξυπηρέτηση, καθετήρες."
+    },
+    {
+      "id": "s6",
+      "slot": "import.enimerotiko.s6",
+      "layout": "paragraphs",
+      "heading": "Σχέδιο",
+      "blocks": [],
+      "placeholder": "π.χ. Μεταφέρεται κατόπιν συνεννόησης σε κέντρο αποκατάστασης για εντατικό πρόγραμμα ενδυνάμωσης. / Θα ξεκινήσουν συνεδρίες χημειοθεραπείας και ακτινοθεραπείας σε συνεννόηση με τον ογκολόγο."
+    },
+    {
+      "id": "s6b",
+      "slot": "import.enimerotiko.s6b",
+      "layout": "paragraphs",
+      "blocks": [
+        {
+          "id": "s6_b2",
+          "text": "{Ο|Η} ασθενής, κατόπιν επιθυμίας των συγγενών, θα μεταφερθεί με ασθενοφόρο σε @transfer_hospital για περαιτέρω νοσηλεία.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "slot": "import.enimerotiko.s8",
+      "layout": "itemize",
+      "list_options": "[nosep]",
+      "intro": "**Φαρμακευτική αγωγή:**",
+      "blocks": [],
+      "placeholder": "Ένα φάρμακο ανά γραμμή, π.χ.\nApotel 1000mg x 3\nOmeprazole 40mg x 2"
+    },
+    {
+      "id": "meds",
+      "slot": "import.enimerotiko.meds",
+      "layout": "medtable",
+      "library": "drug-library",
+      "intro": "**Φαρμακευτική αγωγή:**",
+      "optional": true,
+      "default": false
+    },
+    {
+      "id": "s9",
+      "slot": "import.enimerotiko.s9",
+      "layout": "paragraphs",
+      "blocks": [
+        {
+          "id": "s9_b2",
+          "text": "Η φαρμακευτική αγωγή επισυνάπτεται.",
+          "default": false
+        }
+      ]
+    }
+  ],
+  "features": {
+    "surgery": {
+      "label": "Χειρουργική αντιμετώπιση",
+      "ops": [
+        {
+          "op": "enable",
+          "block": "s1_b3"
+        },
+        {
+          "op": "enable",
+          "block": "inj_op"
+        }
+      ]
+    },
+    "cord_injury": {
+      "label": "Κάκωση νωτιαίου μυελού",
+      "ops": [
+        {
+          "op": "enable",
+          "block": "inj_neuro"
+        },
+        {
+          "op": "enable",
+          "block": "inj_ais"
+        }
+      ]
+    }
+  },
+  "title": "Εξιτήριο",
+  "titles": [
+    "Εξιτήριο",
+    "Ενημερωτικό Σημείωμα",
+    "Ιατρική Έκθεση"
+  ],
+  "closing": "Ο ιατρός",
+  "closings": [
+    "Ο ιατρός"
+  ],
+  "stamp": "no"
+}
