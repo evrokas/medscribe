@@ -51,7 +51,7 @@
  *   meds {sectionId: [{name, dose, freq, days, notes}]}   the rows of a medtable section (cells use the same markup; {br} = line break in a cell)
  */
 
-const RENDER_CLINICS = ['Mandra', 'Peristeri', 'Bioclinic', 'Psychikou', 'Metropolitan', 'Dunant', 'Euroclinic'];
+const RENDER_CLINICS = ['Mandra', 'Peristeri', 'Bioclinic', 'Psychikou', 'Metropolitan', 'Dunant', 'Euroclinic', 'Marousi'];
 const RENDER_LAYOUTS = ['paragraphs', 'itemize', 'enumerate', 'description', 'patient-info', 'urgentbox', 'medtable', 'topics'];
 
 /**

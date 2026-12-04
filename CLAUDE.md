@@ -58,7 +58,7 @@ the generation layer. MedScribe should drive this kit, not rewrite it.
   - **Main variables:**
     - `\DocLang` (`gr`/`en`, matched with documentclass `greek`/`british`), `\DocPaper` (`a4`/`a5`)
       and `\Clinic` (`Mandra`, `Peristeri`, `Bioclinic`, `Psychikou`, `Metropolitan`, `Dunant`,
-      `Euroclinic`).
+      `Euroclinic`, `Marousi`: Ιατρικό Αμαρουσίου, base release B8+).
     - `\DocTitle`, `\DocDate`, `\DocClosing` (empty = no doctor block) and `\DocStamp` (`yes`/`no`).
     - `\PatientPrefix` / `\PatientName` / `\PatientAge` (empty = hidden) / `\PatientAMKA`.
   - **Template-specific variables:** `\LeaveDays`, `\Drug`, `\DrugCount`, `\Recipient`, `\InputPDF`.
