@@ -27,6 +27,11 @@
       "type": "text",
       "label": "Συνοδές παθήσεις",
       "placeholder": "συνοδές παθήσεις"
+    },
+    "side": {
+      "type": "text",
+      "label": "Πλευρά",
+      "placeholder": "δεξιά, αριστερά, αμφοτερόπλευρα"
     }
   },
   "sections": [
@@ -37,7 +42,7 @@
       "blocks": [
         {
           "id": "s1_b1",
-          "text": "Νευραλγία τριδύμου δεξιά (@branches κλάδος), διάρκειας @disease_duration.",
+          "text": "Νευραλγία τριδύμου @side (@branches κλάδος), διάρκειας @disease_duration.",
           "default": true,
           "label": "Διάγνωση",
           "datefmt": "d-m-Y"
