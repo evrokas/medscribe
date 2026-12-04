@@ -46,6 +46,8 @@ function dstate(string $tok, array $cfg): ?array { return docarc_get_record($tok
 $tv = store_db()->query("SELECT v.id, v.sha256 FROM sources s JOIN source_versions v ON v.source_id=s.id WHERE s.name='typedef/vevaiosi-mri' AND v.status='released' ORDER BY v.version DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
 $type = json_decode(store_get($tv['sha256']), true);
 $created = [];
+// rows that exist before the test are real data (this runs on the dev database): it never touches them
+$cleanupFrom = (int)store_db()->query('SELECT COALESCE(MAX(id), 0) FROM docarc_cleanup')->fetchColumn();
 function newdoc(array $over = [], ?int $releaseId = null): int {
     global $tv, $type, $created;
     $rel = $releaseId ? ['id' => $releaseId] : base_release_current();
@@ -154,12 +156,18 @@ check('DocArc down at send: approved, frozen, not issued, worth retrying', !$r['
 check('...and an approved document cannot be edited or rebuilt', !issue_edit_again($id2)['ok'] && !issue_compile_final($id2, 'doctor')['ok']);
 $r = issue_send($id2, 'doctor', $cfg);
 check('send again resumes and issues', $r['ok'] && st($id2) === 'issued', $r['msg']);
-$pool = store_db()->query("SELECT slot, text, uses FROM pool_blocks ORDER BY slot")->fetchAll(PDO::FETCH_ASSOC);
+// only this document's texts: the pool may hold the doctor's real ones
+$pool = store_db()->query("SELECT b.slot, b.text, b.uses FROM pool_blocks b JOIN pool_uses u ON u.pool_id = b.id WHERE u.document_id = " . (int)$id2 . " ORDER BY b.slot")->fetchAll(PDO::FETCH_ASSOC);
 $bySlot = array_column($pool, 'text', 'slot');
 check('issue feeds the pool: edited and free text, patient name and date as @tokens', ($bySlot['certificate.operation'] ?? '') === '{Ο|Η} ασθενής @patient υποβλήθηκε στις @surgery_date σε μικροδισκεκτομή Ο4-Ο5.'
     && ($bySlot['certificate.purpose'] ?? '') === 'Συνιστάται ανάπαυση για 2 εβδομάδες.' && count($pool) === 2, json_encode($bySlot, JSON_UNESCAPED_UNICODE));
 check('unchanged type blocks do not enter the pool', !in_array('certificate.materials', array_column($pool, 'slot'), true));
-check('suggestions: the same slot first, then the same family (D16); tokens stay tokens', (function () { $s = pool_suggest('certificate.operation', 3); return count($s) === 2 && $s[0]['slot'] === 'certificate.operation' && str_contains($s[0]['text'], '@patient') && $s[1]['slot'] === 'certificate.purpose'; })());
+check('suggestions: the same slot first, then the same family (D16); tokens stay tokens', (function () use ($bySlot) {
+    $s = pool_suggest('certificate.operation', 40); $slots = array_column($s, 'slot'); $texts = array_column($s, 'text');
+    $op = array_search($bySlot['certificate.operation'] ?? "\0", $texts, true); $pu = array_search($bySlot['certificate.purpose'] ?? "\0", $texts, true);
+    $lastSame = max(array_keys($slots, 'certificate.operation', true) ?: [-1]); $firstOther = min(array_keys(array_filter($slots, fn($x) => $x !== 'certificate.operation')) ?: [PHP_INT_MAX]);
+    return $op !== false && $pu !== false && $op < $pu && $lastSame < $firstOther && str_contains($texts[$op], '@patient');
+})());
 $rec2 = dstate($d2['doc_code'], $cfg);
 check('DocArc holds the second document once (no duplicates)', $rec2 && $rec2['has_document'] && (int)$dpdo->query("SELECT COUNT(*) FROM documents")->fetchColumn() === 3);   // $id, $vid (5b), $id2
 
@@ -207,7 +215,8 @@ check('withdraw: DocArc deletes the whole record, MedScribe keeps the document m
     && !glob("$tmp/data/documents/{$w['doc_code']}*") && count(issue_revisions($id2)) === 1, $r['msg']);
 $rev2 = issue_revisions($id2)[0];
 $audit = json_encode(store_db()->query("SELECT * FROM audit_log WHERE event_type='withdrawn'")->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
-check('withdrawing removes the document\'s text from the pool', (int)store_db()->query('SELECT COUNT(*) FROM pool_blocks')->fetchColumn() === 0 && (int)store_db()->query('SELECT COUNT(*) FROM pool_uses')->fetchColumn() === 0);
+check('withdrawing removes the document\'s text from the pool', (int)store_db()->query('SELECT COUNT(*) FROM pool_uses WHERE document_id = ' . (int)$id2)->fetchColumn() === 0
+    && !array_intersect(array_column($pool, 'text'), store_db()->query('SELECT text FROM pool_blocks')->fetchAll(PDO::FETCH_COLUMN)));
 check('the audit log never holds the withdrawal reason', !str_contains($audit, 'wrong patient'));
 check('delete needs a withdrawn document', !issue_delete_withdrawn($id, 'doctor')['ok']);
 $r = issue_delete_withdrawn($id2, 'doctor');
@@ -218,9 +227,9 @@ check('files shared with another document are kept (the first document still reb
 
 // ---- clean up what this test made in MedScribe's database
 $db = store_db();
-foreach (array_unique($created) as $cid) { if (!$cid) continue; $db->prepare('DELETE FROM document_revisions WHERE document_id = ?')->execute([$cid]); issue_prune_builds($cid, [], ['preview', 'issue', 'test', 'rebuild']); $db->prepare('DELETE FROM documents WHERE id = ?')->execute([$cid]); }
+foreach (array_unique($created) as $cid) { if (!$cid) continue; pool_remove_document($cid); $db->prepare('DELETE FROM document_revisions WHERE document_id = ?')->execute([$cid]); issue_prune_builds($cid, [], ['preview', 'issue', 'test', 'rebuild']); $db->prepare('DELETE FROM documents WHERE id = ?')->execute([$cid]); }
 $db->prepare("DELETE FROM audit_log WHERE cuser IN ('doctor','m3test')")->execute();
-$db->exec("DELETE FROM docarc_cleanup"); $db->exec("DELETE FROM pool_uses"); $db->exec("DELETE FROM pool_blocks");
+$db->exec("DELETE FROM docarc_cleanup WHERE id > $cleanupFrom");   // the queue rows this test added; the pool: pool_remove_document() above
 $db->exec("DELETE FROM docarc_links WHERE cuser IN ('doctor','x')");
 proc_terminate($srv); proc_close($srv);
 exec('rm -rf ' . escapeshellarg($tmp));

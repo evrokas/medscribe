@@ -370,7 +370,9 @@ A ZeusFw app scaffold copied from ZPMS: `fw`/`web/core` symlinks, `config/*.in` 
   the list only as a status badge, not yet on the doctor's Home.
 - **Tests:** `bin/check_m3.php` runs the whole lifecycle against a real DocArc started with `php -S` on throw-away
   folders (`DOCARC_DIR`, default `~/devel/docarc`; skipped if absent), including G5 (rebuild after a new base
-  release gives the same PDF hash). It leaves one extra base release (B-next with a `% m3-test` comment) in the dev DB.
+  release gives the same PDF hash). It leaves one extra base release (B-next with a `% m3-test` comment) in the dev DB. It runs on the dev database: it touches only
+  the pool and DocArc-queue rows of its own documents (until 2026-12-04 it emptied both tables; the pool was refilled from the
+  issued documents with `pool_feed_document()`).
 
 ## M4 types, type editor and content pool (2026-11-06)
 
