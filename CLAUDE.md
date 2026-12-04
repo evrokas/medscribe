@@ -490,6 +490,10 @@ A ZeusFw app scaffold copied from ZPMS: `fw`/`web/core` symlinks, `config/*.in` 
 - **`exitirio-ssk`** (spinal injury discharge letter, 2026-11-30) is a **draft** built on `enimerotiko` (same wording and slots),
   with injury rows and grading schemes (AIS, Frankel, AO Spine, TLICS, SLIC) in the patient block; plan and release steps in
   `docs/plans/spinal-injury-discharge.md`.
+- **`odigies-ektomi`** (post-op instructions after excision of a small lesion under local anaesthesia or mild sedation,
+  2026-12-04) is a **draft** with one merged "Μετεγχειρητικές Οδηγίες" section; chips per region (set the region and the
+  suture-removal days, switch on that region's lines), "Ήπια μέθη", "Απορροφήσιμα ράμματα", "Βλάβη κοντά σε νεύρο". Its
+  wording was drafted by Claude for the doctor to review. Linked to DocArc's POSTOP type.
 - **Not done:** modules for the postop types, the rest of the §12.3 operations (SWAP, PROPOSE MEDROW with confirmation),
   M9 (scales, deferred by the plan).
 - **`odigies-auxeniki` and `odigies-tridymo`** (fixed 2026-11-06): before release they were rendered with the kit fixture's

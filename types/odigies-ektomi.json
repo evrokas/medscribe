@@ -1,0 +1,770 @@
+{
+  "format": 1,
+  "name": "odigies-ektomi",
+  "label": "Μετεγχειρητικές οδηγίες: εκτομή μικρής βλάβης",
+  "lang": "gr",
+  "paper": "a4",
+  "draft": true,
+  "shared": {
+    "drug-library": "latest"
+  },
+  "fields": {
+    "surgery_date": {
+      "type": "date",
+      "label": "Ημ. επέμβασης"
+    },
+    "lesion": {
+      "type": "radio",
+      "label": "Βλάβη",
+      "default": "lipoma",
+      "options": [
+        {
+          "id": "lipoma",
+          "label": "Λίπωμα",
+          "text": "λιπώματος"
+        },
+        {
+          "id": "cyst",
+          "label": "Σμηγματογόνος κύστη",
+          "text": "σμηγματογόνου κύστης"
+        },
+        {
+          "id": "skin",
+          "label": "Δερματική βλάβη",
+          "text": "δερματικής βλάβης"
+        }
+      ]
+    },
+    "procedure": {
+      "type": "text",
+      "label": "Επέμβαση (άλλη βλάβη)",
+      "placeholder": "εκτομή νευρώματος"
+    },
+    "region": {
+      "type": "text",
+      "label": "Περιοχή",
+      "placeholder": "ράχη"
+    },
+    "anaesthesia": {
+      "type": "radio",
+      "label": "Αναισθησία",
+      "default": "local",
+      "options": [
+        {
+          "id": "local",
+          "label": "Τοπική",
+          "text": "τοπική αναισθησία"
+        },
+        {
+          "id": "sedation",
+          "label": "Τοπική με ήπια μέθη",
+          "text": "τοπική αναισθησία με ήπια μέθη"
+        }
+      ]
+    },
+    "suture_days": {
+      "type": "text",
+      "label": "Αφαίρεση ραμμάτων σε (ημέρες)",
+      "default": "10–14"
+    },
+    "work_days": {
+      "type": "text",
+      "label": "Επιστροφή στην εργασία σε (ημέρες)",
+      "placeholder": "2"
+    },
+    "histology_days": {
+      "type": "text",
+      "label": "Ιστολογική σε (ημέρες)",
+      "default": "10–15"
+    },
+    "followup": {
+      "type": "text",
+      "label": "Επανέλεγχος",
+      "placeholder": "σε 10 ημέρες"
+    }
+  },
+  "features": {
+    "region_scalp": {
+      "label": "Τριχωτό κεφαλής",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "τριχωτό κεφαλής"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "7–10"
+        },
+        {
+          "op": "enable",
+          "block": "r_scalp1"
+        },
+        {
+          "op": "enable",
+          "block": "r_scalp2"
+        }
+      ]
+    },
+    "region_face": {
+      "label": "Πρόσωπο",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "πρόσωπο"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "5–7"
+        },
+        {
+          "op": "enable",
+          "block": "r_face1"
+        },
+        {
+          "op": "enable",
+          "block": "r_face2"
+        },
+        {
+          "op": "enable",
+          "block": "r_face3"
+        }
+      ]
+    },
+    "region_neck": {
+      "label": "Τράχηλος",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "τράχηλος"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "7–10"
+        },
+        {
+          "op": "enable",
+          "block": "r_neck1"
+        }
+      ]
+    },
+    "region_trunk": {
+      "label": "Κορμός / ράχη",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "κορμός"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "10–14"
+        },
+        {
+          "op": "enable",
+          "block": "r_trunk1"
+        }
+      ]
+    },
+    "region_arm": {
+      "label": "Άνω άκρο",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "άνω άκρο"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "10–14"
+        },
+        {
+          "op": "enable",
+          "block": "r_arm1"
+        }
+      ]
+    },
+    "region_hand": {
+      "label": "Άκρα χείρα / δάκτυλα",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "άκρα χείρα"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "10–14"
+        },
+        {
+          "op": "enable",
+          "block": "r_arm1"
+        },
+        {
+          "op": "enable",
+          "block": "r_hand1"
+        }
+      ]
+    },
+    "region_leg": {
+      "label": "Κάτω άκρο",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "κάτω άκρο"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "10–14"
+        },
+        {
+          "op": "enable",
+          "block": "r_leg1"
+        },
+        {
+          "op": "enable",
+          "block": "r_leg2"
+        }
+      ]
+    },
+    "region_foot": {
+      "label": "Άκρος πους",
+      "ops": [
+        {
+          "op": "set",
+          "field": "region",
+          "value": "άκρος πους"
+        },
+        {
+          "op": "set",
+          "field": "suture_days",
+          "value": "10–14"
+        },
+        {
+          "op": "enable",
+          "block": "r_leg1"
+        },
+        {
+          "op": "enable",
+          "block": "r_leg2"
+        },
+        {
+          "op": "enable",
+          "block": "r_foot1"
+        }
+      ]
+    },
+    "sedation": {
+      "label": "Ήπια μέθη",
+      "ops": [
+        {
+          "op": "set",
+          "field": "anaesthesia",
+          "value": "sedation"
+        },
+        {
+          "op": "enable",
+          "block": "sed1"
+        },
+        {
+          "op": "enable",
+          "block": "sed2"
+        },
+        {
+          "op": "enable",
+          "block": "sed3"
+        }
+      ]
+    },
+    "absorbable": {
+      "label": "Απορροφήσιμα ράμματα",
+      "ops": [
+        {
+          "op": "enable",
+          "block": "su_absorb"
+        },
+        {
+          "op": "enable",
+          "block": "fu_absorb"
+        }
+      ]
+    },
+    "nerve": {
+      "label": "Βλάβη κοντά σε νεύρο",
+      "ops": [
+        {
+          "op": "enable",
+          "block": "nv1"
+        },
+        {
+          "op": "enable",
+          "block": "nv2"
+        },
+        {
+          "op": "enable",
+          "block": "em_nerve"
+        }
+      ]
+    }
+  },
+  "sections": [
+    {
+      "id": "s1",
+      "slot": "odigies-ektomi.patient",
+      "layout": "patient-info",
+      "blocks": [
+        {
+          "id": "op_lesion",
+          "text": "(@surgery_date) εκτομή @lesion",
+          "default": true,
+          "label": "Επέμβαση",
+          "group": "op"
+        },
+        {
+          "id": "op_other",
+          "text": "(@surgery_date) @procedure",
+          "default": false,
+          "label": "Επέμβαση",
+          "group": "op"
+        },
+        {
+          "id": "row_region",
+          "text": "@region",
+          "default": true,
+          "label": "Περιοχή"
+        },
+        {
+          "id": "row_anaesthesia",
+          "text": "@anaesthesia",
+          "default": true,
+          "label": "Αναισθησία"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "slot": "odigies-ektomi.s2",
+      "layout": "paragraphs",
+      "blocks": [
+        {
+          "id": "s2_b1",
+          "text": "Ακολουθούν οδηγίες για την ομαλή σας ανάρρωση:",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "slot": "odigies-ektomi.s3",
+      "layout": "topics",
+      "heading": "Μετεγχειρητικές Οδηγίες",
+      "list_options": "[label=\\arabic*.]",
+      "list_preamble": "\\setlength{\\parskip}{6pt}",
+      "topics": [
+        {
+          "id": "t_sedation",
+          "title": "Τις πρώτες 24 ώρες (μετά από μέθη)",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "sed1",
+              "text": "Η επιστροφή στο σπίτι γίνεται με συνοδό.",
+              "default": false
+            },
+            {
+              "id": "sed2",
+              "text": "Για 24 ώρες μην οδηγείτε, μη χειρίζεστε μηχανήματα, μην καταναλώνετε αλκοόλ και μην παίρνετε σημαντικές αποφάσεις.",
+              "default": false
+            },
+            {
+              "id": "sed3",
+              "text": "Ξεκινήστε με υγρά και ελαφρύ γεύμα.",
+              "default": false
+            }
+          ],
+          "slot": "odigies-ektomi.t_sedation"
+        },
+        {
+          "id": "t_wound",
+          "title": "Φροντίδα Τραύματος",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "wd1",
+              "text": "Διατηρήστε το επίθεμα στεγνό και στη θέση του για τις πρώτες 48 ώρες.",
+              "default": true
+            },
+            {
+              "id": "wd2",
+              "text": "Έπειτα αλλάζετε το επίθεμα καθημερινά ή αφήνετε το τραύμα ακάλυπτο, εφόσον είναι στεγνό.",
+              "default": true
+            },
+            {
+              "id": "wd3",
+              "text": "Το τραύμα πρέπει να παραμένει καθαρό και στεγνό.",
+              "default": true
+            },
+            {
+              "id": "wd4",
+              "text": "Έπειτα μπορεί να χρησιμοποιείται spray τύπου Pulvo47 ή αντίστοιχο, 2 φορές την ημέρα.",
+              "default": false
+            },
+            {
+              "id": "wd5",
+              "text": "Οι αυτοκόλλητες ταινίες (steri-strips) αποκολλώνται μόνες τους. Μην τις αφαιρείτε.",
+              "default": true
+            },
+            {
+              "id": "wd6",
+              "text": "Μην εφαρμόζετε κρέμες ή αλοιφές χωρίς οδηγία.",
+              "default": true
+            }
+          ],
+          "slot": "odigies-ektomi.t_wound"
+        },
+        {
+          "id": "t_bleed",
+          "title": "Αιμορραγία",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "bl1",
+              "text": "Μικρή διαβροχή του επιθέματος με αίμα τις πρώτες ώρες είναι αναμενόμενη.",
+              "default": true
+            },
+            {
+              "id": "bl2",
+              "text": "Εάν το τραύμα αιμορραγεί, πιέστε σταθερά με καθαρή γάζα για 10--15 λεπτά.",
+              "default": true
+            }
+          ],
+          "slot": "odigies-ektomi.t_bleed"
+        },
+        {
+          "id": "t_sutures",
+          "title": "Ράμματα",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "su_remove",
+              "text": "Τα ράμματα αφαιρούνται σε @suture_days ημέρες από την επέμβαση.",
+              "default": true,
+              "group": "sutures"
+            },
+            {
+              "id": "su_absorb",
+              "text": "Τα ράμματα είναι απορροφήσιμα και δεν χρειάζεται να αφαιρεθούν.",
+              "default": false,
+              "group": "sutures"
+            }
+          ],
+          "slot": "odigies-ektomi.t_sutures"
+        },
+        {
+          "id": "t_meds",
+          "title": "Φάρμακα",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "md1",
+              "text": "Λαμβάνετε τα παυσίπονα όπως έχουν συνταγογραφηθεί.",
+              "default": true
+            },
+            {
+              "id": "md2",
+              "text": "Λαμβάνετε την αντιβίωση όπως έχει συνταγογραφηθεί, έως το τέλος της αγωγής, ακόμη κι αν το τραύμα φαίνεται καλό.",
+              "default": true
+            },
+            {
+              "id": "md3",
+              "text": "Η υπόλοιπη φαρμακευτική σας αγωγή συνεχίζεται **αμετάβλητη**.",
+              "default": false
+            }
+          ],
+          "slot": "odigies-ektomi.t_meds"
+        },
+        {
+          "id": "t_bath",
+          "title": "Μπάνιο -- Υγιεινή",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "ba1",
+              "text": "Ντους επιτρέπεται μετά από 48 ώρες. Στεγνώστε το τραύμα ταμποναριστά με καθαρή πετσέτα.",
+              "default": true
+            },
+            {
+              "id": "ba2",
+              "text": "**Απαγορεύεται** το μπάνιο σε μπανιέρα, πισίνα ή θάλασσα μέχρι την επούλωση του τραύματος.",
+              "default": true
+            }
+          ],
+          "slot": "odigies-ektomi.t_bath"
+        },
+        {
+          "id": "t_region",
+          "title": "Οδηγίες για την περιοχή της επέμβασης",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "r_scalp1",
+              "text": "Λούσιμο με ήπιο σαμπουάν επιτρέπεται μετά από 48 ώρες, χωρίς τρίψιμο του τραύματος.",
+              "default": false
+            },
+            {
+              "id": "r_scalp2",
+              "text": "Αποφύγετε τη βαφή μαλλιών και τα στενά καπέλα ή το κράνος για 2 εβδομάδες.",
+              "default": false
+            },
+            {
+              "id": "r_face1",
+              "text": "Μη βάζετε μακιγιάζ πάνω στο τραύμα μέχρι την επούλωση.",
+              "default": false
+            },
+            {
+              "id": "r_face2",
+              "text": "Τις πρώτες νύχτες κοιμηθείτε με το κεφάλι ψηλά.",
+              "default": false
+            },
+            {
+              "id": "r_face3",
+              "text": "Οίδημα ή μελάνιασμα γύρω από την περιοχή, ακόμη και γύρω από τα μάτια, είναι αναμενόμενο και υποχωρεί σε λίγες ημέρες. Κρύες κομπρέσες βοηθούν τις πρώτες 48 ώρες.",
+              "default": false
+            },
+            {
+              "id": "r_neck1",
+              "text": "Αποφύγετε ρούχα με στενό γιακά, κολιέ ή γραβάτα που πιέζουν το τραύμα.",
+              "default": false
+            },
+            {
+              "id": "r_trunk1",
+              "text": "Αποφύγετε ιμάντες τσάντας ή σακιδίου και στενά ρούχα πάνω από το τραύμα.",
+              "default": false
+            },
+            {
+              "id": "r_arm1",
+              "text": "Κρατήστε το χέρι ψηλότερα από το επίπεδο της καρδιάς τις πρώτες 48 ώρες, για να περιοριστεί το οίδημα.",
+              "default": false
+            },
+            {
+              "id": "r_hand1",
+              "text": "Αποφύγετε τις βαριές εργασίες και τις εργασίες με νερό μέχρι την επούλωση του τραύματος.",
+              "default": false
+            },
+            {
+              "id": "r_leg1",
+              "text": "Κρατήστε το πόδι ψηλά όταν κάθεστε ή ξαπλώνετε τις πρώτες 48 ώρες.",
+              "default": false
+            },
+            {
+              "id": "r_leg2",
+              "text": "Περιορίστε τη βάδιση και την ορθοστασία τις πρώτες ημέρες.",
+              "default": false
+            },
+            {
+              "id": "r_foot1",
+              "text": "Φοράτε άνετα παπούτσια που δεν πιέζουν το τραύμα.",
+              "default": false
+            }
+          ],
+          "slot": "odigies-ektomi.t_region"
+        },
+        {
+          "id": "t_nerve",
+          "title": "Αισθητικότητα",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "nv1",
+              "text": "Μούδιασμα ή αλλοιωμένη αισθητικότητα γύρω από την ουλή είναι συχνά και συνήθως βελτιώνονται σταδιακά μέσα σε εβδομάδες ή μήνες.",
+              "default": false
+            },
+            {
+              "id": "nv2",
+              "text": "Αναφέρετε άμεσα κάθε νέα αδυναμία ή επιδεινούμενο μούδιασμα.",
+              "default": false
+            }
+          ],
+          "slot": "odigies-ektomi.t_nerve"
+        },
+        {
+          "id": "t_activity",
+          "title": "Δραστηριότητα",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "ac1",
+              "text": "Μπορείτε να επιστρέψετε στις συνήθεις καθημερινές δραστηριότητες από την επόμενη ημέρα.",
+              "default": true
+            },
+            {
+              "id": "ac2",
+              "text": "Αποφύγετε για 2 εβδομάδες την έντονη άσκηση, την άρση βάρους και τις κινήσεις που τεντώνουν το τραύμα.",
+              "default": true
+            },
+            {
+              "id": "ac3",
+              "text": "Μπορείτε να επιστρέψετε στην εργασία σας σε @work_days ημέρες.",
+              "default": false
+            }
+          ],
+          "slot": "odigies-ektomi.t_activity"
+        },
+        {
+          "id": "t_scar",
+          "title": "Ουλή -- Ήλιος",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "sc1",
+              "text": "Η ουλή αρχικά είναι ερυθρή και ξεθωριάζει σταδιακά μέσα στους επόμενους μήνες.",
+              "default": true
+            },
+            {
+              "id": "sc2",
+              "text": "Προστατέψτε την ουλή από τον ήλιο με αντηλιακό υψηλού δείκτη (SPF 50) για 6--12 μήνες.",
+              "default": true
+            },
+            {
+              "id": "sc3",
+              "text": "Μετά την επούλωση μπορείτε να κάνετε ήπιες μαλάξεις της ουλής και να χρησιμοποιείτε γέλη σιλικόνης.",
+              "default": true
+            }
+          ],
+          "slot": "odigies-ektomi.t_scar"
+        },
+        {
+          "id": "t_histology",
+          "title": "Ιστολογική Εξέταση",
+          "style": "itemize",
+          "blocks": [
+            {
+              "id": "hi1",
+              "text": "Το αποτέλεσμα της ιστολογικής εξέτασης αναμένεται σε @histology_days ημέρες και θα συζητηθεί στον επανέλεγχο.",
+              "default": true
+            }
+          ],
+          "slot": "odigies-ektomi.t_histology"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "slot": "odigies-ektomi.s5",
+      "layout": "paragraphs",
+      "label": "Επανέλεγχος",
+      "blocks": [
+        {
+          "id": "fu_remove",
+          "text": "**Επανέλεγχος** @followup, για έλεγχο του τραύματος και αφαίρεση των ραμμάτων.",
+          "default": true,
+          "group": "fu"
+        },
+        {
+          "id": "fu_absorb",
+          "text": "**Επανέλεγχος** @followup, για έλεγχο του τραύματος.",
+          "default": false,
+          "group": "fu"
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "slot": "odigies-ektomi.s7",
+      "layout": "paragraphs",
+      "blocks": [
+        {
+          "id": "s7_b1",
+          "text": "**Επικοινωνήστε άμεσα με τον ιατρό εάν εμφανίσετε:**",
+          "default": true
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "slot": "odigies-ektomi.s8",
+      "layout": "itemize",
+      "blocks": [
+        {
+          "id": "em1",
+          "text": "Πυρετό (Θερμοκρασία > 38°C).",
+          "default": true
+        },
+        {
+          "id": "em2",
+          "text": "Αυξανόμενη ερυθρότητα, θερμότητα ή οίδημα γύρω από το τραύμα.",
+          "default": true
+        },
+        {
+          "id": "em3",
+          "text": "Πύον ή δύσοσμη εκροή από το τραύμα.",
+          "default": true
+        },
+        {
+          "id": "em4",
+          "text": "Αιμορραγία που δεν σταματά μετά από πίεση 15 λεπτών.",
+          "default": true
+        },
+        {
+          "id": "em5",
+          "text": "Διάνοιξη του τραύματος.",
+          "default": true
+        },
+        {
+          "id": "em6",
+          "text": "Έντονο ή επιδεινούμενο πόνο που δεν υποχωρεί με τα παυσίπονα.",
+          "default": true
+        },
+        {
+          "id": "em_nerve",
+          "text": "Νέα αδυναμία ή επιδεινούμενο μούδιασμα.",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "slot": "odigies-ektomi.medications",
+      "layout": "medtable",
+      "blocks": [],
+      "library": "drug-library",
+      "default_rows": [
+        {
+          "name": "tb Zinadol",
+          "dose": "500mg",
+          "freq": "1 x 2",
+          "days": "5",
+          "notes": "αντιβίωση"
+        },
+        {
+          "name": "tb Paracetamol",
+          "dose": "1000mg",
+          "freq": "1 x 3",
+          "days": "5",
+          "notes": "εφόσον υπάρχει πόνος"
+        }
+      ],
+      "title_page": "Οδηγίες Φαρμακευτικής Αγωγής"
+    }
+  ],
+  "title": "Μετεγχειρητικές Οδηγίες",
+  "titles": [
+    "Μετεγχειρητικές Οδηγίες",
+    "Ενημερωτικό Σημείωμα για τον Ασθενή"
+  ],
+  "closing": "Ο ιατρός",
+  "closings": [
+    "Ο ιατρός"
+  ],
+  "stamp": "no"
+}
