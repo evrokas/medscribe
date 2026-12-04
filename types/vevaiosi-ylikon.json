@@ -91,10 +91,36 @@
       ]
     },
     {
+      "id": "materials_intro",
+      "slot": "material.intro",
+      "label": "Υλικά: εισαγωγή",
+      "layout": "paragraphs",
+      "blocks": [
+        {
+          "id": "materials_intro",
+          "text": "Κατά τη διάρκεια του χειρουργείου χρησιμοποιήθηκαν και τα εξής, εκτός από τα υλικά που αναφέρονται στο πρακτικό χειρουργείου:",
+          "default": true
+        }
+      ]
+    },
+    {
       "id": "materials",
       "slot": "material.items",
+      "label": "Υλικά: αριθμημένη λίστα",
       "layout": "enumerate",
-      "intro": "Κατά τη διάρκεια του χειρουργείου χρησιμοποιήθηκαν και τα εξής, εκτός από τα υλικά που αναφέρονται στο πρακτικό χειρουργείου:",
+      "optional": true,
+      "default": true,
+      "placeholder": "Ένα υλικό ανά γραμμή",
+      "blocks": []
+    },
+    {
+      "id": "materials_text",
+      "slot": "material.items_text",
+      "label": "Υλικά: κείμενο",
+      "layout": "paragraphs",
+      "optional": true,
+      "default": false,
+      "placeholder": "Τα υλικά ως κείμενο (αντί για αριθμημένη λίστα)",
       "blocks": []
     },
     {
