@@ -113,10 +113,17 @@
       var s = t.selectionStart || t.value.length, e = t.selectionEnd || t.value.length;
       t.value = t.value.slice(0, s) + text + t.value.slice(e); t.focus(); t.selectionStart = t.selectionEnd = s + text.length;
     }
-    document.querySelectorAll('.suggestion').forEach(function (b) { b.addEventListener('click', function () {
-      var t = document.getElementById(b.dataset.target); var d = t.closest('details'); if (d) d.open = true;
-      t.value = (t.value.trim() ? t.value.replace(/\s+$/, '') + '\n\n' : '') + b.dataset.insert; t.focus();
-    }); });
+    // a suggestion already in its section's own text is marked as used here (\u2713), also after a reload
+    function markUsed(b) { var t = document.getElementById(b.dataset.target); b.classList.toggle('used', !!t && t.value.indexOf(b.dataset.insert) !== -1); }
+    document.querySelectorAll('.suggestion').forEach(function (b) {
+      markUsed(b);
+      var t0 = document.getElementById(b.dataset.target); if (t0) t0.addEventListener('input', function () { markUsed(b); });
+      b.addEventListener('click', function () {
+        var t = document.getElementById(b.dataset.target); var d = t.closest('details'); if (d) d.open = true;
+        t.value = (t.value.trim() ? t.value.replace(/\s+$/, '') + '\n\n' : '') + b.dataset.insert; t.focus();
+        markUsed(b);
+      });
+    });
     function addRow(tableId, d) {
       var tb = document.querySelector('#' + tableId + ' tbody'), sec = document.getElementById(tableId).dataset.sec, i = Date.now() % 1e9 + tb.children.length;
       var tr = document.createElement('tr'), mk = function (k, tag, size) {

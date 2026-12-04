@@ -137,6 +137,9 @@
 .cx-drawer-head { display: flex; align-items: center; justify-content: space-between; }
 .cx-sugg { padding: .7rem .8rem; border: 1px solid var(--ms-line); border-radius: 10px; display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
 .cx-sugg-text { font: .95rem/1.5 var(--font-heading); white-space: pre-wrap; }
+.cx-sugg.lib { border-color: #E2C36B; }
+.cx-sugg.used { opacity: .7; }
+.cx-sugg-used { font: 600 .78rem var(--font-body); color: var(--primary); }
 /* the medication table */
 .cx table.medrows { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .cx table.medrows th { text-align: left; font-size: .76rem; color: var(--ms-ink-2); padding: .4rem .3rem; border-bottom: 1px solid var(--ms-line); }

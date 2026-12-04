@@ -422,6 +422,10 @@ A ZeusFw app scaffold copied from ZPMS: `fw`/`web/core` symlinks, `config/*.in` 
   accepted for issued documents because the doctor reviews every letter, suggestions included, before issuing (decided
   2026-11-06). The archive seeder, whose letters nobody reviews one by one, still drops any text where part of the name
   is found (`pool_name_left()`: accent/case-free stem match, errs on the safe side).
+  Library texts (promoted) show a ★ in the composer, with a tooltip of uses, last use and document types (no patients:
+  the secretary sees it; `doc_suggestions()`), and a ✓ once they are in the section's box; `/library` (doctor only) filters by
+  tier, document type and slot, says who promoted a text and when (`pool_blocks.promoted_at|by`), and lists the issued
+  documents that used it, patient names included (`pool_uses_of()`).
   **Not built from M4:** merge in the library, ranking by case features (M6), a composer warning when the document's own
   text names a *different* patient (§7.3).
 - **Bug found by `bin/check_web.php`:** a new document used to start with every standalone block switched off;

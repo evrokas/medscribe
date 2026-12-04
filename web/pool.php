@@ -149,7 +149,7 @@ function pool_suggest(string $slot, int $limit = 5, array $exclude = [], string 
     $familyLike = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $family) . '.%';
     $archive = trim($heading) !== '' ? pool_archive_slot($heading) : "\0";   // no heading: no archive tier
     $st = store_db()->prepare(
-        "SELECT id, slot, text, tier, uses, last_used FROM pool_blocks
+        "SELECT id, slot, text, tier, uses, last_used, promoted_at FROM pool_blocks
           WHERE hidden = 0 AND uses > 0 AND (slot = ? OR slot LIKE ? OR slot = ?)
           ORDER BY CASE WHEN slot = ? THEN 0 WHEN slot = ? THEN 2 ELSE 1 END, (tier = 'library') DESC, uses DESC, last_used DESC LIMIT 40");
     $st->execute([$slot, $familyLike, $archive, $slot, $archive]);
@@ -158,6 +158,29 @@ function pool_suggest(string $slot, int $limit = 5, array $exclude = [], string 
         if (in_array(trim($r['text']), $exclude, true)) continue;
         $out[] = $r;
         if (count($out) >= $limit) break;
+    }
+    return $out;
+}
+
+/**
+ * Where pool texts were used: pool id => the issued (not withdrawn) documents that used it, newest first
+ * [{id, type_name, patient_name, issued_at, status}]. A seeded archive letter (negative id, no document row) is
+ * listed as {id, archive: true}.
+ */
+function pool_uses_of(array $ids): array {
+    $ids = array_values(array_unique(array_map('intval', $ids)));
+    if (!$ids) return [];
+    $st = store_db()->prepare('SELECT u.pool_id, u.document_id, d.type_name, d.patient_name, d.issued_at, d.status
+                                 FROM pool_uses u LEFT JOIN documents d ON d.id = u.document_id
+                                WHERE u.pool_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')
+                                ORDER BY d.issued_at DESC, u.document_id DESC');
+    $st->execute($ids);
+    $out = array_fill_keys($ids, []);
+    foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $out[(int)$r['pool_id']][] = $r['type_name'] === null
+            ? ['id' => (int)$r['document_id'], 'archive' => true]
+            : ['id' => (int)$r['document_id'], 'type_name' => $r['type_name'], 'patient_name' => (string)$r['patient_name'],
+               'issued_at' => (string)$r['issued_at'], 'status' => $r['status']];
     }
     return $out;
 }

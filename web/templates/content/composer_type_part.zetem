@@ -99,7 +99,7 @@
       {% if(count($sec['suggestions'])): %}
       <div class="suggestions"><span class="muted">{{{t('From your earlier documents')}}}:</span>
         {% foreach($sec['suggestions'] as $sg): %}
-        <button type="button" class="suggestion" data-target="extra-{{{$sec['id']}}}" data-insert="{{{$sg['text']}}}" title="{{{t('Insert; used in')}}} {{{$sg['uses']}}} {{{t('documents')}}}">{{{mb_strimwidth($sg['text'], 0, 90, '…')}}}</button>
+        <button type="button" class="suggestion{% if($sg['lib']): %} lib{% endif %}" data-target="extra-{{{$sec['id']}}}" data-insert="{{{$sg['text']}}}" title="{{{$sg['info']}}}">{% if($sg['lib']): %}<span class="sg-star" aria-label="{{{t('From the library')}}}">★</span> {% endif %}{{{mb_strimwidth($sg['text'], 0, 90, '…')}}}</button>
         {% endforeach %}
       </div>
       {% endif %}

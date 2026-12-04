@@ -43,6 +43,12 @@ table:
   - name: first_type
     type: varchar(64)
 
+  - name: promoted_at
+    type: datetime
+
+  - name: promoted_by
+    type: varchar(32)
+
 ...
 
 # The content pool (PLAN.md §12): text the doctor wrote or edited in issued documents, kept per slot (section

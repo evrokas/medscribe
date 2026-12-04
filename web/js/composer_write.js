@@ -356,10 +356,11 @@
       drawer.appendChild(head);
       drawer.appendChild(el('p', 'ms-sub', 'From your earlier documents' + (sec ? ' \u00b7 ' + sec.querySelector('legend').textContent.replace(/\s+/g, ' ').trim() : '') + '. "Use" copies the text into "Add your own text" of this section, to edit there.'));
       items.forEach(function (it) {
-        var card = el('div', 'cx-sugg');
+        var card = el('div', 'cx-sugg' + (it.classList.contains('lib') ? ' lib' : '') + (it.classList.contains('used') ? ' used' : ''));
         card.appendChild(el('div', 'cx-sugg-text', it.dataset.insert));
         card.appendChild(el('div', 'ms-sub', it.title || ''));
-        var use = el('button', 'ms-btn', 'Use'); use.type = 'button';
+        if (it.classList.contains('used')) card.appendChild(el('div', 'cx-sugg-used', '\u2713 Already in this document'));
+        var use = el('button', 'ms-btn', it.classList.contains('used') ? 'Use again' : 'Use'); use.type = 'button';
         use.addEventListener('click', function () { it.click(); closeDrawer(); });
         card.appendChild(use);
         drawer.appendChild(card);

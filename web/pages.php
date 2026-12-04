@@ -71,25 +71,57 @@ function page_types($params) {
 
 function page_library($params) {
     $slot = trim((string)($_GET['slot'] ?? ''));
-    $args = []; $where = '1=1';
-    if ($slot !== '') { $where = 'slot = ?'; $args[] = $slot; }
-    $st = store_db()->prepare("SELECT id, slot, text, tier, hidden, uses, last_used, first_type FROM pool_blocks WHERE $where ORDER BY slot, (tier = 'library') DESC, uses DESC, last_used DESC LIMIT 500");
+    $show = (string)($_GET['show'] ?? '');                 // library | history | hidden | '' (all)
+    $type = trim((string)($_GET['type'] ?? ''));
+    $where = []; $args = [];
+    if ($slot !== '') { $where[] = 'slot = ?'; $args[] = $slot; }
+    if ($show === 'library') $where[] = "tier = 'library' AND hidden = 0";
+    elseif ($show === 'history') $where[] = "tier = 'history' AND hidden = 0";
+    elseif ($show === 'hidden') $where[] = 'hidden = 1';
+    else $show = '';
+    if ($type !== '') { $where[] = 'EXISTS (SELECT 1 FROM pool_uses u JOIN documents d ON d.id = u.document_id WHERE u.pool_id = pool_blocks.id AND d.type_name = ?)'; $args[] = $type; }
+    $st = store_db()->prepare("SELECT id, slot, text, tier, hidden, uses, last_used, first_type, promoted_at, promoted_by FROM pool_blocks"
+        . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . " ORDER BY slot, (tier = 'library') DESC, uses DESC, last_used DESC LIMIT 500");
     $st->execute($args);
+    $blocks = $st->fetchAll(PDO::FETCH_ASSOC);
+    // where each text was used (the page is the doctor's only: patient names are shown)
+    $labels = doc_type_labels();
+    $uses = pool_uses_of(array_column($blocks, 'id'));
+    foreach ($blocks as &$b) {
+        $b['used_in'] = array_map(fn($u) => empty($u['archive'])
+            ? ['id' => $u['id'], 'archive' => false, 'type' => $labels[$u['type_name']] ?? $u['type_name'], 'patient' => $u['patient_name'],
+               'date' => $u['issued_at'] !== '' ? date('d/m/Y', strtotime($u['issued_at'])) : '']
+            : ['id' => $u['id'], 'archive' => true], $uses[(int)$b['id']] ?? []);
+        $b['promoted'] = $b['tier'] === 'library' && $b['promoted_at'] ? date('d/m/Y', strtotime($b['promoted_at'])) : '';
+    }
+    unset($b);
     $slots = store_db()->query('SELECT slot, COUNT(*) AS n FROM pool_blocks GROUP BY slot ORDER BY slot')->fetchAll(PDO::FETCH_ASSOC);
-    return Renderer::render("library.zetem", ['blocks' => $st->fetchAll(PDO::FETCH_ASSOC), 'slots' => $slots, 'slot' => $slot]);
+    $used = store_db()->query('SELECT DISTINCT d.type_name FROM pool_uses u JOIN documents d ON d.id = u.document_id')->fetchAll(PDO::FETCH_COLUMN);
+    $types = array_map(fn($n) => ['name' => $n, 'label' => $labels[$n] ?? $n], $used);
+    usort($types, fn($x, $y) => strcoll($x['label'], $y['label']));
+    $q = fn(array $over) => '/library' . (($p = http_build_query(array_filter(array_merge(['slot' => $slot, 'show' => $show, 'type' => $type], $over), 'strlen'))) ? '?' . $p : '');
+    return Renderer::render("library.zetem", ['blocks' => $blocks, 'slots' => array_map(fn($x) => $x + ['url' => $q(['slot' => $x['slot']])], $slots),
+        'slot' => $slot, 'show' => $show, 'type' => $type, 'types' => $types, 'all_url' => $q(['slot' => '']),
+        'shows' => array_map(fn($k, $l) => ['id' => $k, 'label' => $l, 'url' => $q(['show' => $k])], ['', 'library', 'history', 'hidden'], [t('All'), '★ ' . t('Library'), t('History'), t('Hidden')]),
+        'back' => $q([])]);
 }
 
 function page_library_post($params) {
     global $kernel;
     if (!csrfClass::verifyRequest()) { $kernel->addStatus('error', 'Invalid security token.'); header('location: ' . rel_url('/library')); exit(); }
     $id = (int)($_POST['id'] ?? 0);
-    $map = ['promote' => ["UPDATE pool_blocks SET tier = 'library' WHERE id = ?", 'Promoted to the library.'],
-            'demote'  => ["UPDATE pool_blocks SET tier = 'history' WHERE id = ?", 'Moved back to history.'],
+    $map = ['promote' => ["UPDATE pool_blocks SET tier = 'library', promoted_at = NOW(), promoted_by = ? WHERE id = ?", 'Promoted to the library.'],
+            'demote'  => ["UPDATE pool_blocks SET tier = 'history', promoted_at = NULL, promoted_by = NULL WHERE id = ?", 'Moved back to history.'],
             'hide'    => ['UPDATE pool_blocks SET hidden = 1 WHERE id = ?', 'Hidden: it will not be suggested.'],
             'show'    => ['UPDATE pool_blocks SET hidden = 0 WHERE id = ?', 'Visible again.']];
     $a = (string)($_POST['action'] ?? '');
-    if ($id && isset($map[$a])) { store_db()->prepare($map[$a][0])->execute([$id]); $kernel->addStatus('status', $map[$a][1]); }
-    header('location: ' . rel_url('/library' . (!empty($_POST['slot']) ? '?slot=' . rawurlencode((string)$_POST['slot']) : '')));
+    if ($id && isset($map[$a])) {
+        store_db()->prepare($map[$a][0])->execute($a === 'promote' ? [mb_substr($kernel->getUserName(), 0, 32), $id] : [$id]);
+        $kernel->addStatus('status', $map[$a][1]);
+    }
+    // back to the same filtered list (only a /library address is accepted)
+    $back = (string)($_POST['back'] ?? '');
+    header('location: ' . rel_url(preg_match('#^/library(\?[A-Za-z0-9_=&%.+\-]*)?$#', $back) ? $back : '/library'));
     exit();
 }
 

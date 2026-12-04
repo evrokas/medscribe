@@ -100,7 +100,11 @@ pre.diff { background: var(--light-gray); padding: .6rem; border-radius: 6px; ov
 .diff .dadd { background: #e6ffed; display: block; } .diff .ddel { background: #ffeef0; display: block; } .diff .dctx { display: block; color: var(--dark-gray); }
 .suggestions { margin: .4rem 0; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
 button.suggestion { border: 1px dashed var(--primary); background: #fff; color: var(--primary); border-radius: 14px; padding: .15rem .6rem; font: inherit; font-size: .82rem; cursor: pointer; }
-button.suggestion:hover { background: var(--light-gray); } tr.off { opacity: .55; }
+button.suggestion:hover { background: var(--light-gray); }
+button.suggestion.lib { border-style: solid; }
+button.suggestion .sg-star, .cx-sugg.lib .ms-sub::first-letter { color: #C98A00; }
+button.suggestion.used { opacity: .55; }
+button.suggestion.used::after { content: " \2713"; font-weight: 700; } tr.off { opacity: .55; }
 
 .medrows { width: 100%; border-collapse: collapse; margin: .4rem 0; } .medrows td, .medrows th { padding: .15rem .25rem; text-align: left; font-size: .85rem; }
 .medrows input, .medrows textarea { width: 100%; box-sizing: border-box; } .med-del { border: 0; background: none; cursor: pointer; color: #c62828; font-size: 1.1rem; }

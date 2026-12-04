@@ -166,7 +166,7 @@ function doc_view_model(array $type, array $inputs): array {
             'is_list' => in_array($sec['layout'] ?? 'paragraphs', ['itemize', 'enumerate', 'urgentbox'], true),
             'extra' => $inputs['extra'][$sec['id']][0]['text'] ?? '', 'placeholder' => (string)($sec['placeholder'] ?? ''), 'label' => (string)($sec['label'] ?? ''),
             'rows' => empty($sec['blocks']) ? 8 : 3,
-            'suggestions' => pool_suggest((string)($sec['slot'] ?? $sec['id']), 4, array_merge(array_column($blocks, 'text'), [trim((string)($inputs['extra'][$sec['id']][0]['text'] ?? ''))]), (string)($sec['heading'] ?? '')),
+            'suggestions' => doc_suggestions(pool_suggest((string)($sec['slot'] ?? $sec['id']), 4, array_merge(array_column($blocks, 'text'), [trim((string)($inputs['extra'][$sec['id']][0]['text'] ?? ''))]), (string)($sec['heading'] ?? ''))),
             'none_on' => !array_filter($blocks, fn($b) => $b['in_group'] && $b['on']),
             // folded at first when it has items to pick and none is picked (a free-text-only section stays open)
             'collapsed' => (!empty($sec['optional']) && !render_section_on($sec, $inputs)) || ($blocks || ($sec['layout'] ?? '') === 'medtable') && !array_filter($blocks, fn($b) => $b['on'])
@@ -243,6 +243,32 @@ function doc_list_filters(): array {
         'issued' => [t('Issued'), ['issued']],
         'withdrawn' => [t('Withdrawn'), ['withdrawn']],
     ];
+}
+
+/** Type name => its label (the latest released version of each type), for lists that name types. */
+function doc_type_labels(): array {
+    static $map = null;
+    if ($map === null) $map = array_column(array_map(fn($t) => ['n' => $t['name'], 'l' => $t['def']['label'] ?? $t['name']], doc_types()), 'l', 'n');
+    return $map;
+}
+
+/**
+ * The composer's suggestions with what the button says about each: `lib` (promoted to the library: a star), and a
+ * tooltip with how often and when it was used and in which types (never patients: the secretary sees it too).
+ */
+function doc_suggestions(array $rows): array {
+    if (!$rows) return [];
+    $uses = pool_uses_of(array_column($rows, 'id'));
+    $labels = doc_type_labels();
+    return array_map(function ($r) use ($uses, $labels) {
+        $types = [];
+        foreach ($uses[(int)$r['id']] ?? [] as $u) $types[] = empty($u['archive']) ? ($labels[$u['type_name']] ?? $u['type_name']) : t('old letters');
+        $types = array_values(array_unique($types));
+        $info = ($r['tier'] === 'library' ? '★ ' . t('From the library') . ' · ' : '')
+              . t('used') . ' ' . (int)$r['uses'] . '× · ' . t('last') . ' ' . doc_when((string)$r['last_used'])
+              . ($types ? ' · ' . t('in') . ': ' . implode(', ', $types) : '');
+        return $r + ['lib' => $r['tier'] === 'library', 'info' => $info];
+    }, $rows);
 }
 
 /** "Today 11:18", "Yesterday 09:02", else the date. */

@@ -1,27 +1,54 @@
-{# The content pool (D8/D16; composer plan §5.5): one card per text. Forms and actions as before (web/pool.php). #}
+{# The content pool (D8/D16; composer plan §5.5): one card per text. Forms and actions as before (web/pool.php).
+   Doctor only (route access): the "used in" list names the patients. #}
 <div class="ms-page">
   <div class="ms-head"><h2>{{{t('Library')}}}</h2></div>
   <p class="ms-sub">{{{t('Text from your issued documents (written or edited by you), by slot. Patient details are stored as @fields so they take the next document\'s values. Promote the good ones; hide what should not be suggested. Withdrawn documents leave the pool.')}}}</p>
+  <nav class="ms-chips" aria-label="{{{t('Show')}}}">
+    {% foreach($shows as $sh): %}<a class="ms-chip{% if($show == $sh['id']): %} on{% endif %}" href="{{rel_url($sh['url'])}}">{{{$sh['label']}}}</a>{% endforeach %}
+    {% if(count($types)): %}
+    <form method="get" action="{{rel_url('/library')}}" class="lib-type">
+      {% if($slot !== ''): %}<input type="hidden" name="slot" value="{{{$slot}}}">{% endif %}{% if($show !== ''): %}<input type="hidden" name="show" value="{{{$show}}}">{% endif %}
+      <select name="type" aria-label="{{{t('Document type')}}}" onchange="this.form.submit()">
+        <option value="">{{{t('All document types')}}}</option>
+        {% foreach($types as $ty): %}<option value="{{{$ty['name']}}}" {% if($type == $ty['name']): %}selected{% endif %}>{{{$ty['label']}}}</option>{% endforeach %}
+      </select>
+      <noscript><button class="ms-btn">{{{t('Filter')}}}</button></noscript>
+    </form>
+    {% endif %}
+  </nav>
   <nav class="ms-chips" aria-label="{{{t('Filter by slot')}}}">
-    <a class="ms-chip{% if($slot == ''): %} on{% endif %}" href="{{rel_url('/library')}}">{{{t('All')}}}</a>
-    {% foreach($slots as $sl): %}<a class="ms-chip{% if($slot == $sl['slot']): %} on{% endif %}" href="{{rel_url('/library?slot=' . rawurlencode($sl['slot']))}}">{{{$sl['slot']}}} <span class="ms-count lib-n">{{{$sl['n']}}}</span></a>{% endforeach %}
+    <a class="ms-chip{% if($slot == ''): %} on{% endif %}" href="{{rel_url($all_url)}}">{{{t('All')}}}</a>
+    {% foreach($slots as $sl): %}<a class="ms-chip{% if($slot == $sl['slot']): %} on{% endif %}" href="{{rel_url($sl['url'])}}">{{{$sl['slot']}}} <span class="ms-count lib-n">{{{$sl['n']}}}</span></a>{% endforeach %}
   </nav>
   {% if(count($blocks) == 0): %}
   <p class="ms-card pad muted">{{{t('Nothing yet. Text you write or edit in a document joins the pool when that document is issued.')}}}</p>
   {% else: %}
   <div class="lib-grid">
     {% foreach($blocks as $b): %}
-    <article class="ms-card lib-card{% if($b['hidden']): %} lib-hidden{% endif %}">
+    <article class="ms-card lib-card{% if($b['hidden']): %} lib-hidden{% endif %}{% if($b['tier'] == 'library'): %} lib-lib{% endif %}">
       <div class="lib-meta">
-        <span class="pill {{{$b['tier'] == 'library' ? 'pill-issued' : 'pill-draft'}}}">{{{$b['tier'] == 'library' ? t('Library') : t('History')}}}</span>
+        <span class="pill {{{$b['tier'] == 'library' ? 'pill-issued' : 'pill-draft'}}}">{{{$b['tier'] == 'library' ? '★ ' . t('Library') : t('History')}}}</span>
         {% if($b['hidden']): %}<span class="pill pill-withdrawn">{{{t('hidden')}}}</span>{% endif %}
         <code class="ms-sub">{{{$b['slot']}}}</code>
       </div>
+      {% if($b['promoted'] !== ''): %}<p class="ms-sub lib-promoted">{{{t('Promoted by')}}} {{{$b['promoted_by']}}} {{{t('on')}}} {{{$b['promoted']}}}</p>{% endif %}
       <p class="lib-text">{{{$b['text']}}}</p>
+      {% if(count($b['used_in'])): %}
+      <details class="lib-used">
+        <summary>{{{t('Used in')}}} {{{count($b['used_in'])}}} {{{count($b['used_in']) == 1 ? t('document') : t('documents')}}}</summary>
+        <ul>
+          {% foreach($b['used_in'] as $u): %}
+          {% if($u['archive']): %}<li class="muted">{{{t('An old letter (archive import)')}}}</li>{% else: %}
+          <li><a href="{{rel_url('/documents/' . $u['id'] . '/issue')}}">#{{{$u['id']}}}</a> · {{{$u['date']}}} · {{{$u['patient']}}}<br><span class="ms-sub">{{{$u['type']}}}</span></li>
+          {% endif %}
+          {% endforeach %}
+        </ul>
+      </details>
+      {% endif %}
       <div class="lib-foot">
         <span class="ms-sub">{{{t('Used')}}} {{{$b['uses']}}}&times; &middot; {{{t('last')}}} {{{doc_when((string)$b['last_used'])}}}</span>
-        <form method="post" action="{{rel_url('/library')}}" class="inline-form">{{ csrf_field() }}<input type="hidden" name="id" value="{{{$b['id']}}}"><input type="hidden" name="slot" value="{{{$slot}}}">
-          {% if($b['tier'] == 'history'): %}<button name="action" value="promote" class="ms-btn">{{{t('Promote')}}}</button>{% else: %}<button name="action" value="demote" class="ms-btn">{{{t('Demote')}}}</button>{% endif %}
+        <form method="post" action="{{rel_url('/library')}}" class="inline-form">{{ csrf_field() }}<input type="hidden" name="id" value="{{{$b['id']}}}"><input type="hidden" name="back" value="{{{$back}}}">
+          {% if($b['tier'] == 'history'): %}<button name="action" value="promote" class="ms-btn">★ {{{t('Promote')}}}</button>{% else: %}<button name="action" value="demote" class="ms-btn">{{{t('Demote')}}}</button>{% endif %}
           {% if($b['hidden']): %}<button name="action" value="show" class="ms-btn">{{{t('Show')}}}</button>{% else: %}<button name="action" value="hide" class="ms-btn">{{{t('Hide')}}}</button>{% endif %}
         </form>
       </div>

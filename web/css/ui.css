@@ -166,3 +166,11 @@ input.ms-date { min-width: 8.5rem; }
 .ms-fmtpop-row > input[type=checkbox] { grid-column: 2; }
 .ms-fmtpop-err { color: #B3261E; margin: .3rem 0 0; min-height: 0; }
 .ms-fmtpop-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; margin-top: .6rem; }
+/* library: promoted texts, filters, where a text was used */
+.lib-lib { border-color: #E2C36B; }
+.lib-lib .pill-issued { background: #FFF4D6; color: #7A5600; }
+.lib-promoted { margin: -.2rem 0 0; }
+.lib-type { display: inline-flex; margin-left: auto; }
+.lib-type select { font: inherit; font-size: .85rem; padding: .2rem .4rem; border: 1px solid var(--ms-line); border-radius: 8px; background: #fff; max-width: 18rem; }
+.lib-used summary { cursor: pointer; color: var(--primary); font-size: .85rem; }
+.lib-used ul { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .85rem; display: flex; flex-direction: column; gap: .3rem; }

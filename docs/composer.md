@@ -182,6 +182,8 @@ section's sentences.
 - **Suggestions (N)** appears when the library has text written for this kind of section. It opens a panel with the
   texts; **Use** copies one into the box, where you can change it. The patient's name and the values come back as
   `@fields`, so they take this document's values.
+  A **★** marks a text you promoted to the library. Each one says how many times and when it was used, and in which
+  document types. A text that is already in this section's box shows **✓** (and **Use again** in the panel).
 
 ---
 
@@ -325,12 +327,15 @@ one.
 ## 11. The library (doctor)
 
 **Library** in the top bar (`/library`) shows, as cards, the text from issued documents that you wrote or edited: your
-own text and edited sentences, not unchanged type sentences. Filter by section slot with the chips at the top.
+own text and edited sentences, not unchanged type sentences. Filter with the chips at the top: **All**, **★ Library**,
+**History** or **Hidden**, a document type, and a section slot.
 
 - The patient's name, AMKA, values and dates in the text are stored as `@fields`. A surname alone, or another
   grammatical form of the name, stays as written; you review every suggestion before issuing.
 - **Promote** a text to make it a Library text: within its section it is suggested before the History texts.
-  **Demote** reverses this.
+  **Demote** reverses this. A promoted card has a ★ and says who promoted it and when.
+- **Used in N documents** opens the list of issued documents that used the text: number (a link to the document),
+  issue date, patient and document type. Only the doctor sees this page.
 - **Hide** a text so it is never suggested.
 - Withdrawing a document removes its texts.
 
